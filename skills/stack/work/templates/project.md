@@ -11,8 +11,8 @@ What exists at the end, and for whom.
 Limits of time, resources, platform, or compatibility that every unit respects.
 
 ## Current goal
-The result the open issues deliver together, how it will be shown, and when it
-was set with how many issues.
+The result the open issues deliver together, its Linear milestone, how it will
+be shown, and when it was set with how many issues.
 
 ## Decisions so far
 - <Gist of the decision> ([issue or source](link)); a replaced decision stays,
@@ -27,7 +27,8 @@ was set with how many issues.
 ## Out of scope
 - <Excluded work, and why>
 
-## Resume here
-Where the next session starts, where it reads the state (issues, branches, pull
-requests), the first check it runs, what it waits on, and who must act. Facts
-verified; anything inferred is marked as such.
+## Next take-stock
+What the take-stock that ends the current goal settles: the questions its
+results must answer, the decisions waiting on them, and each external wait with
+who must act. Issue statuses and the next unit stay in Linear. Facts verified;
+anything inferred is marked as such.

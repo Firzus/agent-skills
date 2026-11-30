@@ -44,11 +44,11 @@ Agent notes.
 
 | Moment | Status |
 | --- | --- |
-| Issue created for later | Todo |
+| Issue created, other than a capture | Todo; inside a project, in the current goal's milestone |
 | Work starts on it | In Progress, assigned to the user |
 | Pull request opened | In Review |
 | Merged, or the question answered | Done |
-| Postponed by the user | Backlog, with a comment giving the reason and where its work stands |
+| Postponed by the user | Backlog, with a comment giving the reason and where its work stands; inside a project, only on the user's yes at a take-stock |
 | No longer needed | Canceled, with a comment giving the reason |
 | Covered by another issue | Duplicate of it |
 
@@ -74,9 +74,9 @@ no later session repeats it.
 ## Captured work
 
 Capture work noticed outside the agreed scope, including defects already
-there, without asking: create an issue in Backlog with the Need triage type,
-stating what was observed, where in the product, and why it may matter, unless
-an open issue already covers it. Inside a project, captured issues belong to it
+there, without asking: create an issue in Backlog, in no milestone, with the
+Need triage type, stating what was observed, where in the product, and why it
+may matter, unless an open issue already covers it. Inside a project, captured issues belong to it
 and are sorted at the next [take-stock](project.md#take-stock); elsewhere, the
 final report names them for the user to sort. In Direct work, or when Linear is
 unreachable, the final report names each item as not captured instead.
