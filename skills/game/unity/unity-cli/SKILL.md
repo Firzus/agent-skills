@@ -114,7 +114,7 @@ user's decision.
 The separate Pipeline command `unity command build` builds asynchronously in
 the running Editor. Follow it with `build_status` until completion and inspect
 the full BuildReport; submission alone is not success. Discover their schemas
-with `unity list --json` before invoking them.
+with `unity command --query build --detail full --json` before invoking them.
 
 ### Split a long suite across Editors
 
@@ -156,7 +156,7 @@ earlier one.
 
 - Change the CLI or Pipeline version deliberately, not by reflex, and pass an explicit `--package-version` to `unity pipeline install`. A mismatched pair can fail only on commands with arguments, or fail to compile and drop the Editor into Safe Mode.
 - After connecting, verify a harmless command **with an argument**, such as the readiness `eval` below. An argument-free command succeeding proves only the connection.
-- Pipeline releases can rename commands. After any Pipeline upgrade, rediscover names with `unity list --json` before using a command name from this file.
+- Pipeline releases can rename commands. After any Pipeline upgrade, rediscover names with `unity command --detail full --json` before using a command name from this file; `unity command --obsolete-command-names` maps renamed commands to their new names.
 
 A first installation can be picked up by a running Editor; after a package
 version change, close and reopen it so the changed manifest is loaded. Open
@@ -208,10 +208,11 @@ Editor cannot quit because of unsaved changes; it terminates the process, as
 does stopping the PID that `unity status` reports. **Neither normal nor forced
 close saves work**: save first, or obtain approval to lose unsaved changes.
 
-Discover per-project schemas with `unity list --json` before invoking
+Discover per-project schemas with `unity command --detail full --json` before invoking
 `unity command <command-name>`; projects can register their own commands.
-`unity command` without a name lists command tags, and `--tag` lists one tag's
-commands.
+`unity command` without a name lists command groups, `--tags` lists the tags,
+`--tag <tag>` lists one tag's commands, and `--query <term>` searches command
+names and descriptions.
 
 `unity status` reporting an empty table means no Editor is connected: the
 package may be missing, still importing, or failing to compile. Read the
@@ -322,7 +323,7 @@ diagnosing anything else about a broken connection.
 1. Decide who needs Unity ([Choose who the Editor is for](#choose-who-the-editor-is-for)); for the agent's own work, stay headless.
 2. Check the compatibility gate before installing or upgrading Pipeline.
 3. `unity doctor` on connection failure; `unity status --until-ready` to identify the Editor, then the readiness `eval` to confirm it accepts commands with arguments.
-4. `unity list --json` to discover commands and their parameter schemas.
+4. `unity command --detail full --json`, or `--query <term>`, to discover commands and their parameter schemas.
 5. Read-only `eval --code` calls to observe live state.
 6. A registered `[CliCommand]` for recurring operations; verify actual completion.
 

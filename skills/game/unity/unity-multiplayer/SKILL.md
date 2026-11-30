@@ -161,6 +161,26 @@ installs or standalone builds. Its capabilities live largely in the Play Mode
 Framework and the engine's Multiplayer modules. Each developer's local player
 run mode is stored per developer, not in the shared scenario asset.
 
+Activate a virtual player with its checkbox in the Multiplayer Play Mode
+window, or ask the user to tick it; never edit `Library/VP/SystemData.json`.
+A player's `Active` flag there records that its clone Editor is running, not
+a request to start one. Activation returns without launching anything while
+the flag reads `true`, and the Editor recomputes the flag at startup only for
+a player that already has a clone. A flag set by hand therefore stays `true`:
+the window shows the player unticked, and ticking it starts nothing.
+
+Trust the running instances, not the file:
+`unity command editor.playmode list_instances` lists each running clone
+(`role: clone`, its port and `vpId`), and `unity command --instance <name>`
+sends a command to one. When the file reads `Active: true` for a player that
+`list_instances` does not show, the user closes the Editor, sets that player's
+`Active` back to `false`, and reopens it; this repair is unverified.
+
+The scenario commands (`editor.playmode create_scenario`, `add_player --type
+clone`, `set_active_scenario`, `start_scenario`, `get_scenario_status`) may
+start clones without the window. This path is unverified: confirm each clone
+with `list_instances` before relying on it.
+
 With Unity Netcode, the **PlayMode Tools** window
 (`Window → Multiplayer → PlayMode Tools`) sets the role that entering Play mode
 starts: **Client**, **Server**, or **Client & Server**, a host in one world under
