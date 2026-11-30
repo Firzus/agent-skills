@@ -4,7 +4,7 @@ Read this when the user needs the Editor: they will try something in it (a test
 scene, a tool), or they ask for it to be opened. The agent's own work (compile,
 tests, builds, generation, evidence) stays headless, as
 [Run Unity headless](./SKILL.md#run-unity-headless) describes. Command names and
-arguments come from `unity list --json`, as [the Unity CLI skill](./SKILL.md)
+arguments come from `unity command --detail full --json`, as [the Unity CLI skill](./SKILL.md)
 requires.
 
 The user's Editor belongs to the user:
