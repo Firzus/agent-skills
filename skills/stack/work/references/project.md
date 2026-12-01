@@ -39,7 +39,7 @@ Linear writes of its current goal: claiming and updating its issues and
 statuses, result and progress comments, updates to the record, and, inside the
 current goal and its milestone, the Research, Prototype, or Interview issues
 and blocking relations an unknown requires, the split of a unit that turns out
-too large, and the push of each Prototype issue's branch.
+to hold several results, and the push of each Prototype issue's branch.
 Changing the current goal, adding work beyond it, and canceling or retyping an
 issue wait for the next take-stock.
 
@@ -48,11 +48,11 @@ index that links to it.
 
 ## Units
 
-Every issue is one unit; split one that would exceed a unit before it starts.
+Every issue is one unit; split one that holds several results before it starts.
 
 | Type | Run it with | Needs the user |
 | --- | --- | --- |
-| Task, Bug | [Steps 4 to 6](../SKILL.md#4-build-test-first) of the workflow, after `debug` for a Bug whose cause is not established. The project's agreement covers its build | For review, shipping, and any human check |
+| Task, Bug | [Steps 4 to 6](../SKILL.md#4-build-test-first) of the workflow, after `debug` for a Bug whose cause is not established. The project's agreement covers its build | For shipping and any human check |
 | Research | A direct lookup, or [`../../research/SKILL.md`](../../research/SKILL.md) for a delegated investigation | No |
 | Prototype | [`../../prototype/SKILL.md`](../../prototype/SKILL.md) | For the judgment the experiment defines |
 | Interview | [`../../interview/SKILL.md`](../../interview/SKILL.md) | Yes |
@@ -89,7 +89,7 @@ runs one unit or one take-stock:
 3. Claim the unit and run it as [Units](#units) describes. Parallel work means
    several sessions, each on its own unit, worktree, and branch, only for units
    that share no files and no open decision, and never more at once than the
-   user can review.
+   user can check.
 4. When the unit ends, done or stopped, update its issue and "Decisions so
    far", add to "Next take-stock" any question its result leaves for the
    take-stock, then stop. A stopped unit's last comment is its stop note: the
@@ -141,10 +141,10 @@ Then:
 | An external dependency (access, asset, tool version, another person) | The issue states what it waits on and who must act, and "Next take-stock" lists the wait; it does not hold the current goal open |
 | A result invalidates the approach | Record the negative result, pause every unit that depends on that approach, including those branched from its pull requests, and take stock with the user before any new work on that path |
 | A unit fails twice without new evidence | Stop it and record what was tried; the user decides as [step 5](../SKILL.md#5-verify-and-review) of the workflow describes, and keeping the work from shipping leads to a take-stock |
-| A unit turns out larger than one unit | Stop at a coherent point, offer to ship what stands alone, and put the rest in a new issue of the current goal |
+| A unit turns out to hold several results | Finish the result in progress, offer to ship it, and put each other result in a new issue of the current goal |
 | A unit depends on an unmerged pull request | Branch from the prerequisite and say so in the pull request, or wait; ask for merges in dependency order |
 | Parallel units collide | Rebase the later one and rerun its checks; stop running those areas in parallel |
-| A result needs the user's eyes (feel, visuals, an editor) | Keep the unit small, mark the check as the user's, and gather such checks for them |
+| A result needs the user's eyes (feel, visuals, an editor) | Mark the check as the user's and gather such checks for them |
 | The user changes direction | Take stock: update the final goal and decisions, cancel what no longer applies and move what is postponed to Backlog, each with the reason, and keep history and branches |
 
 ## Finish or pause
