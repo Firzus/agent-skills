@@ -1,10 +1,10 @@
 # Reviewer brief
 
-Fill one brief per axis.
+Fill one brief per reviewer.
 
 ```text
 Axis: <Requirements / Standards / Correctness>.
-Repository and paths: <locations>.
+Repository and paths: <locations; in a review split by area, the paths owned and the contracts with other areas to check>.
 Comparison: <base commit, head, uncommitted and untracked files in scope>.
 Sources: <requirements, decisions, project instructions, related code and tests>.
 Missing sources: <gaps>.

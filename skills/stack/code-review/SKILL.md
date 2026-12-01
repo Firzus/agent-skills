@@ -16,7 +16,7 @@ belong to the change. Ask when the base or the change's ownership is ambiguous
 rather than assume `main`. Do not stage, commit, stash, or switch branches to
 obtain a diff, and pause edits until the review returns.
 
-## 2. Dispatch one reviewer per axis
+## 2. Dispatch reviewers by axis
 
 | Axis | Compares the change with | Looks for |
 | --- | --- | --- |
@@ -27,8 +27,13 @@ obtain a diff, and pause edits until the review returns.
 Give each reviewer a fresh context and [the reviewer brief](references/reviewer-brief.md),
 with the comparison and sources but not the author's reasoning or other reviewers'
 findings. Without requirements, report that axis as unavailable instead of
-inferring intent from the code. Without delegation, review the axes one at a time
-yourself and say that independence was lost.
+inferring intent from the code. When a change is too large for one reviewer to
+read whole, keep the Requirements axis with one reviewer, who traces each
+requirement to the code and tests that deliver it, and split Standards and
+Correctness between reviewers by area: each brief names the paths the reviewer
+owns and the contracts between areas it checks, so every boundary has one
+owner, and the reviewer follows callers beyond its paths. Without delegation,
+review the axes one at a time yourself and say that independence was lost.
 
 ## 3. Verify and report
 

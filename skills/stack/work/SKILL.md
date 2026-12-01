@@ -31,13 +31,13 @@ step 5 requires, and show it as step 6 describes.
 4. **Linear holds the work.** Issue-size work is one Linear issue and Project-size
    work one Linear project, written so that any session can continue from it
    alone.
-5. **One unit per session.** A unit is what one session can finish, check, and
-   hand over as one change the user can review in one sitting: a few hundred
-   changed lines, not counting tests and generated files. A session does one
-   unit (a task, a fix, an investigation, an experiment, or an interview), the
-   shaping of a project, or one take-stock, then stops at its handoff; the next
-   starts from Linear, so each has a fresh context and the user judges one
-   result at a time. Larger work is planned only as far as current knowledge
+5. **One unit per session.** A unit is one result that stands on its own:
+   a task or fix built end to end across every layer it touches, an
+   investigation, an experiment, or an interview. Its size follows that result,
+   not a line count; work is split only where it holds results the user would
+   judge separately. A session does one unit, the shaping of a project, or one
+   take-stock, then stops at its handoff, and the next starts from Linear with a
+   fresh context. Larger work is planned only as far as current knowledge
    allows.
 6. **Tests first.** Each behavior starts with a failing test at a boundary a
    caller uses, wherever such a boundary exists.
@@ -87,7 +87,7 @@ waiting for an answer. They can override it.
 | Size | When | In Linear | What follows |
 | --- | --- | --- | --- |
 | Direct | The request says everything that matters, the change is small and easy to undo, and no decision is open | Nothing | Build, verify, show |
-| Issue | One unit: fits one build session, one check, and one reviewable change | One issue: Task or Bug, or the Research, Prototype, or Interview the request asks for | Agree in one message, build, verify, show; open decisions are settled first, in a session that ends there |
+| Issue | One unit | One issue: Task or Bug, or the Research, Prototype, or Interview the request asks for | Agree in one message, build, verify, show; open decisions are settled first, in a session that ends there |
 | Project | More than one unit, or open questions that this session cannot settle before the work can be detailed | One project | Follow [project](references/project.md) |
 
 A bug fix is Direct when its correct behavior is evident and the fix is local; a
@@ -102,7 +102,7 @@ blocked and how to restore access.
 
 A ready issue is already agreed: it is in Todo or In Progress, its text holds
 what the format of [linear](references/linear.md#issue-content) requires,
-whatever its headings, it leaves no decision open, and its work fits one unit.
+whatever its headings, it leaves no decision open, and its work is one unit.
 Tell the user in one short message what you will do and the Linear updates you
 will make, then start the work without waiting. Otherwise, settle and agree as
 below.
@@ -160,9 +160,9 @@ While building:
   agreement.
 - Direct work that stops being small and easy to undo becomes Issue size: reach Linear, agree on the issue as in step 3, and
   rename the branch to carry its identifier.
-- Work that outgrows one unit, or needs a delegated investigation or an
-  experiment, becomes a Project: stop the part that depends on it and propose
-  the change of size.
+- Work that turns out to hold several results, or needs a delegated
+  investigation or an experiment, becomes a Project: stop the part that belongs
+  to another result or depends on the unknown, and propose the change of size.
 - Capture anything else you notice as
   [linear](references/linear.md#captured-work) describes.
 

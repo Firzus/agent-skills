@@ -28,18 +28,19 @@ opinion.
   scope, cost, a step that is hard to undo) before the build starts, and takes
   every other choice itself, telling you which it took and why.
 - **Ceremony matches the work.** The agent sizes each request as Direct, Issue, or
-  Project, after what it needs in Linear, and tells you why. A typo needs no issue; a feature gets one; a large
-  effort gets a project.
+  Project, after what it needs in Linear, and tells you why. A typo needs no issue; a feature gets one; work
+  with several results gets a project.
 - **No agreement, no code.** Beyond a Direct fix or a Linear issue that is
   ready to start, the agent builds only what you agreed to.
-- **Linear holds the work.** Each feature or fix is a Linear issue and each large
-  effort a Linear project, written so that any later session continues from it.
-- **One unit per session.** Large work advances in units that one session can
-  finish, check, and hand over as a change you can review in one sitting. Each
-  conversation does one thing (a task, a fix, an investigation, an experiment,
-  an interview, or a take-stock), then stops; the next starts from Linear. The
-  agent plans only as far as what is known, and takes stock with you whenever a
-  result changes the way ahead.
+- **Linear holds the work.** Each feature or fix is a Linear issue and work with
+  several results a Linear project, written so that any later session continues
+  from it.
+- **One unit per session.** Large work advances in units, each one result that
+  stands on its own, whatever the amount of code it takes. Each conversation
+  does one thing (a task, a fix, an investigation, an experiment, an interview,
+  or a take-stock), then stops; the next starts from Linear. The agent plans
+  only as far as what is known, and takes stock with you whenever a result
+  changes the way ahead.
 - **Tests first.** Each behavior starts with a failing test wherever a test
   boundary exists.
 - **Evidence over claims.** Independent read-only reviewers check requirements,
@@ -78,8 +79,8 @@ the work:
 | Size | When | What you do |
 | --- | --- | --- |
 | Direct | The request says everything that matters and is easy to undo | Check the result, then say whether to ship |
-| Issue | One unit: fits one session and one reviewable change | Agree on the Linear issue (when decisions are open, you answer them in a first conversation that ends there), check the result, say whether to ship |
-| Project | Several units, or questions that need research, an experiment, or a later decision first | Agree on a Linear project and its first issues; then start a new conversation for each unit with `/work` on the project or one of its issues: the agent runs that unit, asks for your decisions in Interview units and for your review, names the next one, and takes stock with you when results change the plan |
+| Issue | One unit: one result that stands on its own | Agree on the Linear issue (when decisions are open, you answer them in a first conversation that ends there), check the result, say whether to ship |
+| Project | Several units, or questions that need research, an experiment, or a later decision first | Agree on a Linear project and its first issues; then start a new conversation for each unit with `/work` on the project or one of its issues: the agent runs that unit, asks for your decisions in Interview units and whether to ship each result, names the next one, and takes stock with you when results change the plan |
 
 Issue-size and Project-size work need Linear: when the agent cannot reach it, it stops and
 tells you how to reconnect. Direct work does not use Linear.
