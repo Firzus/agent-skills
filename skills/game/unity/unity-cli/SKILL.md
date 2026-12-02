@@ -223,18 +223,20 @@ commands that depend on new code; it exits 0 when compilation succeeds.
 
 ## Run C# against the live Editor
 
-`eval` compiles with Roslyn and runs on the Unity main thread **without a project
-recompile or code reload**. Read live state rather than guessing from files:
+`eval` (inline code) and `script eval` (a file) compile with Roslyn and run on
+the Unity main thread **without a project recompile or code reload**. Read live
+state rather than guessing from files:
 
 ```bash
 unity command eval --code "return UnityEngine.Application.version;"
 unity command eval --code "return UnityEditor.EditorApplication.isPlaying;"
-unity command eval_file --file "path/to/script.cs"
+unity command script eval --file "path/to/script.cs"
 ```
 
-Pass named arguments (`--code`, `--file`). Supply a Roslyn script body: fully
-qualified names, no `using` directives, and a final `return`, rather than a
-normal C# compilation unit.
+Pass named arguments (`--code`, `--file`); a relative `--file` path resolves
+against the project root. Supply a Roslyn script body: fully qualified names,
+no `using` directives, and a final `return`, rather than a normal C#
+compilation unit.
 
 Use fully qualified component types, such as `--type MyGame.Gameplay.Trigger`.
 Arrays are JSON: `--instance_ids "[123]"`, `--scenes '["Assets/X.unity"]'`.
@@ -255,7 +257,7 @@ An Editor capture follows the screen's scaling (a 22px row measures 27px at
 
 An Inspector can report `No element matched selector` despite the correct
 selection and selector because its UI Toolkit tree has not been built yet.
-Via `eval_file`, call `UnityEditor.ActiveEditorTracker.sharedTracker.ForceRebuild()`
+Via `script eval`, call `UnityEditor.ActiveEditorTracker.sharedTracker.ForceRebuild()`
 then `Repaint()` on the target Inspector window. Allow an Editor repaint before
 retrying capture; if it still fails, inspect the tree and selector.
 

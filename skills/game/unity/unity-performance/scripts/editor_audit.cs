@@ -1,5 +1,5 @@
 // Editor audit for the EDITOR rules of unity-performance.
-// A Roslyn script body for `unity command eval_file`: fully qualified names, no
+// A Roslyn script body for `unity command script eval`: fully qualified names, no
 // using directives, a final return. scan.py --editor-audit fills the /*NAME*/
 // markers below and writes the filled copy outside Assets/; run that copy, not
 // this template. It reads importer and project settings and changes nothing.

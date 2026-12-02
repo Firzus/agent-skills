@@ -38,7 +38,7 @@ are read only for the rules that hit.
 4. **Run the Editor audit** when the scan lists EDITOR rules. Connect as the [`unity-cli`](../unity-cli/SKILL.md) skill describes, including its readiness check, then:
 
    ```bash
-   unity command eval_file --file <temp>/audit.cs --result-only --timeout 300 > <temp>/audit.json
+   unity command script eval --file <temp>/audit.cs --result-only --timeout 300 > <temp>/audit.json
    python <skill>/scripts/scan.py --project . --audit-result <temp>/audit.json
    ```
 

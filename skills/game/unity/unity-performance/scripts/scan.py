@@ -567,7 +567,7 @@ def audit_report(audit_file: Path, rules: list[Rule], config: dict) -> str:
     encoding = "utf-16" if data_bytes.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"
     raw = data_bytes.decode(encoding).strip()
     data = json.loads(raw)
-    # `unity command eval_file --result-only` prints the script's string result as a JSON string.
+    # `unity command script eval --result-only` prints the script's string result as a JSON string.
     if isinstance(data, str):
         data = json.loads(data)
     if isinstance(data, dict) and "findings" not in data and isinstance(data.get("result"), str):
