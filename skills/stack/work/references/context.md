@@ -15,17 +15,16 @@ names and locations; otherwise these conventions apply:
 Identify the contexts the request involves from the terms it uses and the
 behavior it changes, and read their `CONTEXT.md` before settling decisions. For
 a project, also read the meanings accepted in its "Decisions so far" that no
-unit has integrated yet. When a term is missing, means something else in another
+issue has integrated yet. When a term is missing, means something else in another
 context, or conflicts with the request, its meaning is a decision for
 `interview`, unless the map's relationships already settle it.
 
 ## Update
 
 A change that alters a domain meaning (a new term, a changed rule, a renamed
-concept) updates the affected `CONTEXT.md` in the same change as its code, and
-the agreement names that update. In a project, a meaning accepted before the
-unit that implements it stays in "Decisions so far" until that unit integrates
-it.
+concept) updates the affected `CONTEXT.md` in the same change as its code. In a
+project, a meaning accepted before the issue that implements it stays in
+"Decisions so far" until that issue integrates it.
 
 Each context keeps its own definition of a term; when two contexts use one term
 differently, the map's relationship states which meaning applies where they

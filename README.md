@@ -25,22 +25,17 @@ opinion.
   both know it works before it changes any code.
 - **Facts are looked up; only your decisions are asked.** The agent reads the code,
   history, and documentation first. It asks only about choices you own (behavior,
-  scope, cost, a step that is hard to undo) before the build starts, and takes
-  every other choice itself, telling you which it took and why.
-- **Ceremony matches the work.** The agent sizes each request as Direct, Issue, or
-  Project, after what it needs in Linear, and tells you why. A typo needs no issue; a feature gets one; work
-  with several results gets a project.
-- **No agreement, no code.** Beyond a Direct fix or a Linear issue that is
-  ready to start, the agent builds only what you agreed to.
-- **Linear holds the work.** Each feature or fix is a Linear issue and work with
-  several results a Linear project, written so that any later session continues
-  from it.
-- **One unit per session.** Large work advances in units, each one result that
-  stands on its own, whatever the amount of code it takes. Each conversation
-  does one thing (a task, a fix, an investigation, an experiment, an interview,
-  or a take-stock), then stops; the next starts from Linear. The agent plans
-  only as far as what is known, and takes stock with you whenever a result
-  changes the way ahead.
+  scope, cost, a step that is hard to undo) before the build starts, or when an
+  experiment the build meets needs your judgment, and takes every other choice
+  itself, telling you which it took and why. Once your decisions are settled,
+  it builds without reopening them.
+- **Linear only when one conversation is not enough.** What one conversation
+  can deliver, from a typo to a feature across every layer, is done there
+  without a Linear project and ships as one pull request. Work
+  that needs several conversations becomes a Linear project: each conversation
+  does one issue or one take-stock and starts fresh from Linear, the agent plans only as far as
+  what is known, and takes stock with you whenever a result changes the way
+  ahead.
 - **Tests first.** Each behavior starts with a failing test wherever a test
   boundary exists.
 - **Evidence over claims.** Independent read-only reviewers check requirements,
@@ -60,30 +55,31 @@ each skill holds only what is specific to its task.
 ```mermaid
 flowchart LR
     request([Your request]) --> work
-    work -.->|bug, research, experiment| specialist{{"debug · research · prototype"}}
-    specialist -.-> work
-    work --> size{{Direct · Issue · Project}}
-    size -->|Direct| build[Build test-first]
-    size -->|Issue or Project| interview[interview, when decisions are open]
-    interview --> agree([You agree])
-    agree -->|new conversation after an interview| build
+    work -.->|bug| debug[debug] -.-> work
+    work -.->|research or experiment asked for| answer[research · prototype]
+    work --> size{{Direct · Project}}
+    size -->|Direct| interview[interview, when decisions are open]
+    interview --> build[Build test-first]
+    size -->|Project| linear([Linear project you agree on])
+    linear -->|each Task or Bug, in its own conversation| build
     build --> review[code-review]
     review --> show([Result shown working])
+    answer -.-> evidence([Answer with its evidence])
     show --> ship([Ship when you say yes])
 ```
 
 You start everything with `/work` and your request, in your own words. The agent
-first finds the cause of a bug or gathers the evidence a decision needs, then sizes
-the work:
+reads what the request touches, finds the cause first when it is a bug, then
+sizes the work:
 
 | Size | When | What you do |
 | --- | --- | --- |
-| Direct | The request says everything that matters and is easy to undo | Check the result, then say whether to ship |
-| Issue | One unit: one result that stands on its own | Agree on the Linear issue (when decisions are open, you answer them in a first conversation that ends there), check the result, say whether to ship |
-| Project | Several units, or questions that need research, an experiment, or a later decision first | Agree on a Linear project and its first issues; then start a new conversation for each unit with `/work` on the project or one of its issues: the agent runs that unit, asks for your decisions in Interview units and whether to ship each result, names the next one, and takes stock with you when results change the plan |
+| Direct | One conversation can deliver the result, whatever its amount of code, including any experiment it needs | Answer the open decisions and judge the experiment, if any, check the result, say whether to ship |
+| Project | Several conversations: one cannot hold it all, or it first needs research across many sources or a decision you cannot take now | Agree on a Linear project and its first issues; then start a new conversation for each issue with `/work` on the project or one of its issues: the agent runs that issue, asks for the decisions its results call for and whether to ship each result, and takes stock with you when a milestone ends or results change the plan |
 
-Issue-size and Project-size work need Linear: when the agent cannot reach it, it stops and
-tells you how to reconnect. Direct work does not use Linear.
+A Project needs Linear: when the agent cannot reach it, it stops and tells you
+how to reconnect. Direct work needs Linear only when it starts from a Linear
+issue.
 
 ## Get started
 
@@ -155,7 +151,7 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Workflow | Additional requirements |
 | --- | --- |
 | Stack and engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions); these skills rely on it and repeat only its safety boundaries |
-| The stack | Git in the project; a Linear workspace the agent can read and write (for example through the Linear MCP server) for Issue-size and Project-size work; GitHub CLI or another way to open pull requests to ship |
+| The stack | Git in the project; a Linear workspace the agent can read and write (for example through the Linear MCP server) for Projects; GitHub CLI or another way to open pull requests to ship |
 | Independent reviews and delegated research | An agent with subagent support |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |

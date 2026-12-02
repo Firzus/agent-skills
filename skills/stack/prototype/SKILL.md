@@ -21,7 +21,8 @@ behavior is already settled, show the evidence and stop.
 
 Reuse the real product, components, and data shape as far as the question needs:
 isolated logic cannot show real rendering, device interaction, or performance.
-Work on a dedicated branch, `prototype/<subject>`. Run it on a copy of the data
+Work on a dedicated branch, `prototype/<subject>`, the subject starting with
+the Linear issue identifier when there is one. Run it on a copy of the data
 or on fixtures, with external services simulated, and label every simulated
 dependency.
 
@@ -37,13 +38,14 @@ Show the experiment running, with how to start and reset it, present the
 observations and trade-offs, and ask only for the judgments the experiment
 defines. A negative result is a valid answer.
 
-Commit the reviewed version. Push its branch, so the recorded commit can be
-reached from any session, only when `/work`'s agreement covers the push or the
-user says yes to the push itself, never as a pull request; otherwise the branch
-stays local and the record says so. Record the question, the exact commit, how
-to run it, what was observed, the user's judgment, and what remains untested.
-When `/work` runs it as a Linear issue, return this record and `/work` posts it
-on the issue.
+Commit the reviewed version. Push its branch, never as a pull request, only
+when a `/work` project's agreement covers the push or the user says yes to it;
+otherwise the branch stays local and the record says so. Record the question,
+the exact commit, how to run it, what was observed, the user's judgment, and
+what remains untested.
+When `/work` posts it on an issue, return this record; otherwise it goes in
+the report. The pull request of any build that uses it carries the record or
+links the issue that holds it.
 Keep the prototype branch after the decision; the implementation reuses parts of
 it deliberately, never by merging it whole.
 
