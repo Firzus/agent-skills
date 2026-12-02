@@ -13,7 +13,8 @@ owns taken by the user and every other choice taken by you.
 A question is for the user only when its answer changes what gets built and the
 user owns it: behavior, scope, cost, what happens when things go wrong, or a step
 that is hard to undo. A choice that an experiment or research could settle is a
-need for the caller, not a question.
+need for the caller, not a question; a question that depends on it waits for
+a round after its result.
 
 Before asking, walk through the normal case and the cases that matter for this
 work: empty or invalid input, failure halfway, repetition, two people acting at
@@ -26,17 +27,17 @@ not already evident.
    question that depends on an unanswered one for a later round.
 2. "You choose" makes the decision yours, recorded with its reason. Ask the
    follow-up questions each answer opens.
-3. When nothing consequential remains open, summarize the decisions, including
-   yours, and what stays out of scope, and ask the user to confirm it. A caller
+3. When nothing consequential remains open, other than questions waiting on a
+   need, summarize the decisions, including yours, and what stays out of
+   scope, and ask the user to confirm it. A caller
    may merge this summary into its own agreement message.
 
 ## What each question contains
 
 Write each question to the decision format of the operating policy, with each
 option on its own line and lettered so the user can answer briefly (such as
-`1b`). Ask in a plain message, never through a question tool the harness
-provides: its short labels and limited options cannot carry each option's
-gains, costs, and reversibility, nor the whole round in one place.
+`1b`). Ask in a plain message, not through a harness question tool, whose short
+labels cannot carry each option's gains, costs, and reversibility.
 
 ## Return
 

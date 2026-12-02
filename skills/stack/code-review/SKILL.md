@@ -9,10 +9,10 @@ Return verified findings, not edits; publish nothing.
 
 ## 1. Fix what is reviewed
 
-Identify the requirements (the Linear issue and the accepted decisions,
-including the project's, or the user's request when there is no issue) and the
-exact comparison: base commit, head, and any uncommitted or untracked files that
-belong to the change. Ask when the base or the change's ownership is ambiguous
+Identify the requirements (the user's request or its Linear issue, and the
+accepted decisions, including the project's) and the exact comparison: base
+commit, head, and any uncommitted or untracked files that belong to the
+change. Ask when the base or the change's ownership is ambiguous
 rather than assume `main`. Do not stage, commit, stash, or switch branches to
 obtain a diff, and pause edits until the review returns.
 
@@ -20,7 +20,7 @@ obtain a diff, and pause edits until the review returns.
 
 | Axis | Compares the change with | Looks for |
 | --- | --- | --- |
-| Requirements | The issue and the accepted decisions | Missing, partial, wrong, or out-of-scope behavior |
+| Requirements | The requirements and the accepted decisions | Missing, partial, wrong, or out-of-scope behavior |
 | Standards | The project's instructions and documented conventions | Concrete violations with real impact |
 | Correctness | The code, its callers, tests, and contracts | Bugs, regressions, failure handling, security and privacy risks |
 

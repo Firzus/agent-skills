@@ -9,7 +9,7 @@
     {
       "name": "stack",
       "source": "./",
-      "description": "Opinionated development stack: one /work entry point from request to shipped change, tracked in Linear from single issues to multi-session projects, with interview, debug, prototype, research, and code review.",
+      "description": "Opinionated development stack: one /work entry point from request to shipped change, with Linear projects for work that spans several conversations; includes interview, debug, prototype, research, and code review.",
       "skills": [
         "./skills/stack/code-review",
         "./skills/stack/debug",

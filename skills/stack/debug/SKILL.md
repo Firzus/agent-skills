@@ -15,11 +15,10 @@ logs and shared output.
 ## 1. Reproduce
 
 Ask the reporter in one message, at the latest with your diagnosis, for the
-facts only they hold that change the next check or the remedy (what exactly
-they saw, when, who was affected, what they already did about it), and never
-propose a remedy, such as a refund, without asking whether it was done. Build
-the smallest check that reaches the real failure: a test, a command, a request, or a
-browser interaction that asserts the reported outcome. Record its output before
+facts only they hold that change the next check or the remedy, such as what
+they saw, who was affected, and what they already did about it. Build the
+smallest check that reaches the real failure: a test, a command, a request, or
+a browser interaction that asserts the reported outcome. Record its output before
 changing anything.
 
 - **Intermittent:** count failures over attempts under controlled conditions

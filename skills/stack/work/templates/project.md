@@ -8,10 +8,10 @@ What exists at the end, and for whom.
 - <Observable signal that the final goal is reached>: <not yet, or met with its evidence>
 
 ## Constraints
-Limits of time, resources, platform, or compatibility that every unit respects.
+Limits of time, resources, platform, or compatibility that every issue respects.
 
-## Current goal
-The result the open issues deliver together, its Linear milestone, how it will
+## Current milestone
+Its Linear milestone, the result its issues deliver together and how it will
 be shown, and when it was set with how many issues.
 
 ## Decisions so far
@@ -28,7 +28,6 @@ be shown, and when it was set with how many issues.
 - <Excluded work, and why>
 
 ## Next take-stock
-What the take-stock that ends the current goal settles: the questions its
+What the take-stock that ends the current milestone settles: the questions its
 results must answer, the decisions waiting on them, and each external wait with
-who must act. Issue statuses and the next unit stay in Linear. Facts verified;
-anything inferred is marked as such.
+who must act. Anything inferred is marked as such.
