@@ -28,6 +28,6 @@ be shown, and when it was set with how many issues.
 - <Excluded work, and why>
 
 ## Next take-stock
-What the take-stock that ends the current milestone settles: the questions its
-results must answer, the decisions waiting on them, and each external wait with
-who must act. Anything inferred is marked as such.
+What the next take-stock settles: the questions the milestone's results must
+answer, the decisions waiting on them or on the user, and each external wait
+with who must act. Anything inferred is marked as such.

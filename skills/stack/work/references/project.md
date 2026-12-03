@@ -74,10 +74,10 @@ conversation runs one issue or one take-stock:
    | Prototype | [`../../prototype/SKILL.md`](../../prototype/SKILL.md) | For the judgment the experiment defines |
    | Interview | [`../../interview/SKILL.md`](../../interview/SKILL.md) | Yes |
 
-   When a Research or Prototype result leads to a decision the user owns, the
-   user is present, and no issue it blocks owns that decision, settle it now
-   with `interview`; an Interview issue is
-   only for a decision deferred to later or to someone else.
+   A finished Research or Prototype issue asks the user none of the decisions
+   its result raises, beyond the judgment the experiment defines: each one
+   that no open Interview issue owns goes to "Next take-stock", not to a new
+   Interview issue, and the report says it waits there.
 4. When the issue ends, done or stopped, record the result of a finished
    Research, Prototype, or Interview issue as [linear](linear.md#results)
    describes (a stopped one stays In Progress), add
@@ -96,13 +96,16 @@ than the user can check.
 
 Take stock when every issue of the milestone is finished (Done, Canceled,
 Duplicate, In Review, or waiting on an external dependency), a result changes a
-decision, the approach, or the milestone, the user named no issue and none can
-be chosen, the user keeps an issue from shipping, the work grows beyond what
-was agreed, the project resumes from a pause, or the user asks. Then:
+decision, the approach, or the milestone, a result leaves a decision in "Next
+take-stock", the user named no issue and none can be chosen, the user keeps an
+issue from shipping, the work grows beyond what was agreed, the project resumes
+from a pause, or the user asks. Then:
 
 1. Gather the results, failed approaches, and decisions since the last
-   take-stock, answer the questions of "Next take-stock", and list the pull
-   requests still to merge, in dependency order.
+   take-stock, answer the questions of "Next take-stock" from the results,
+   settle with `interview` the decisions it lists that the user owns and no
+   open Interview issue owns, and list the pull requests still to merge, in
+   dependency order.
 2. Draft issues for what is now precise enough, from "Not yet specified" and
    from the results, and list the issues that became obsolete, with the reason.
 3. For each captured Need triage issue, propose to replace it with a Task,
