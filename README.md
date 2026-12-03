@@ -47,7 +47,7 @@ opinion.
   each wait for your explicit yes.
 
 General rules (communication, authorization, delegation, verification, Git) live
-once in a [shared operating policy](./skills/engineering/setup-harness/references/operating-policy.md);
+once in a [shared operating policy](./skills/stack/setup-harness/references/operating-policy.md);
 each skill holds only what is specific to its task.
 
 ## How it works
@@ -169,7 +169,7 @@ availability. Explicit-invocation workflows such as **work**, **improve-codebase
 
 ### Personal harness instructions
 
-[setup-harness](./skills/engineering/setup-harness/SKILL.md) asks which harnesses
+[setup-harness](./skills/stack/setup-harness/SKILL.md) asks which harnesses
 and languages to configure, previews the complete changes, and waits for approval.
 It adds personal instructions without replacing the built-in system prompt and
 creates no backups. Existing unrelated instructions are preserved.
@@ -179,11 +179,13 @@ creates no backups. Existing unrelated instructions are preserved.
 | Codex (app and CLI) | One shared `AGENTS.md` per `CODEX_HOME` (default `~/.codex`) |
 | Cursor | User Rules in Customize > Rules; manual handoff if UI editing is unavailable |
 | Claude Code | `~/.claude/CLAUDE.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` |
+| Antigravity (app, IDE, and CLI) | `~/.gemini/AGENTS.md`; `~/.gemini/GEMINI.md`, shared with Gemini CLI, stays untouched |
 
 Cursor's project `AGENTS.md` is not a global substitute. See the
-[native destinations](./skills/engineering/setup-harness/references/harnesses.md)
+[native destinations](./skills/stack/setup-harness/references/harnesses.md)
 for loading limits, and review the
-[shared operating policy](./skills/engineering/setup-harness/references/operating-policy.md)
+[shared operating policy](./skills/stack/setup-harness/references/operating-policy.md)
 before running this skill.
 
 ### Tauri companion tooling
@@ -215,6 +217,7 @@ the skill does not install the server: register its npm package, `reverse-engine
 | [interview](./skills/stack/interview/SKILL.md) | Settle the user's decisions in short question rounds, each explained and with a recommendation. |
 | [prototype](./skills/stack/prototype/SKILL.md) | Answer a design or feasibility question through an experiment. |
 | [research](./skills/stack/research/SKILL.md) | Multi-source investigation with a reusable evidence dossier. |
+| [setup-harness](./skills/stack/setup-harness/SKILL.md) | Install the shared operating policy as reviewed personal instructions for selected harnesses. |
 | [work](./skills/stack/work/SKILL.md) | Entry point: size a request, settle decisions, build test-first, review, show, and ship on approval. |
 
 ### Engineering
@@ -229,7 +232,6 @@ the skill does not install the server: register its npm package, `reverse-engine
 | [monorepo](./skills/engineering/monorepo/SKILL.md) | Workspace structure, package boundaries, task graphs, caching, affected CI, and release verification. |
 | [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and an optional read-only MCP server. |
 | [runbook](./skills/engineering/runbook/SKILL.md) | Write an interactive bash runbook that guides a person through manual setup, credentials, or a cutover. |
-| [setup-harness](./skills/engineering/setup-harness/SKILL.md) | Install the shared operating policy as reviewed personal instructions for selected harnesses. |
 | [security-review](./skills/engineering/security-review/SKILL.md) | Investigate codebase security boundaries and report evidence-backed findings. |
 | [skills](./skills/engineering/skills/SKILL.md) | Discover, install, maintain, and author agent skills. |
 | [video-report](./skills/engineering/video-report/SKILL.md) | Record video evidence of real application behavior. |
