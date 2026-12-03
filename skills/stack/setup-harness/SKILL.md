@@ -1,6 +1,6 @@
 ---
 name: setup-harness
-description: Set up personal instructions for Codex (app and CLI), Cursor, or Claude Code, with reviewed content, native instruction loading, and no backups or system-prompt replacement.
+description: Set up personal instructions for Codex (app and CLI), Cursor, Claude Code, OpenCode, or Antigravity, with reviewed content, native instruction loading, and no backups or system-prompt replacement.
 disable-model-invocation: true
 ---
 
@@ -14,10 +14,11 @@ PowerShell dependency.
 
 ## 1. Select harnesses and languages
 
-Ask which harness or harnesses to configure. Offer Codex, Cursor, and Claude Code;
-reuse selections already explicit in this request rather than asking again.
-Codex is one choice covering the app and CLI, which share user instructions under
-the same `CODEX_HOME`. The current host is not an implicit selection. Confirm the
+Ask which harness or harnesses to configure. Offer Codex, Cursor, Claude Code,
+OpenCode, and Antigravity; reuse selections already explicit in this request
+rather than asking again. Codex is one choice covering the app and CLI, which share
+user instructions under the same `CODEX_HOME`; Antigravity is one choice covering
+its app, IDE, and CLI. The current host is not an implicit selection. Confirm the
 machine/profile when it affects the destination. Default to personal,
 cross-project scope.
 
@@ -73,8 +74,9 @@ report this as pending, not installed. Do not edit undocumented application stor
 or substitute a project-scoped file for global instructions.
 
 Apply each distinct instruction destination once. Codex's app and CLI do not
-require separate writes when they share `CODEX_HOME`. Leave configuration, old
-policy files, rules outside the selected destination, and backup archives untouched.
+require separate writes when they share `CODEX_HOME`, nor do Antigravity's
+surfaces. Leave configuration, old policy files, rules outside the selected
+destination, and backup archives untouched.
 
 If any operation fails, inspect its actual result before retrying. Report which
 destinations changed and which remain pending; do not automatically roll back

@@ -70,3 +70,53 @@ Source: [Cursor rules and their scope](https://cursor.com/docs/rules).
   session. Report any managed settings that prevent user-instruction loading.
 
 Source: [Claude Code instruction locations and loading](https://code.claude.com/docs/en/memory).
+
+## OpenCode
+
+- Use the selected user's `~/.config/opencode/AGENTS.md` for personal instructions
+  across projects. OpenCode sends its agent or provider system prompt first, then
+  combines this file with every project `AGENTS.md` without resolving conflicts.
+- Without that file, OpenCode falls back to `~/.claude/CLAUDE.md`. Report this
+  fallback: creating the global `AGENTS.md` replaces it, so Claude Code instructions
+  the user relies on in OpenCode stop loading there. In a directory without
+  `AGENTS.md`, OpenCode also reads that directory's `CLAUDE.md`.
+- Inspect the global `opencode.json` or `opencode.jsonc` for an `instructions` array
+  that adds overlapping policy files, and the environment for
+  `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` or `OPENCODE_DISABLE_CLAUDE_CODE`. Report
+  duplicates and conflicts; leave configuration and referenced files unchanged.
+- Do not add the policy through `instructions`, a system config under
+  `/etc/opencode`, `%ProgramData%\opencode`, or `/Library/Application Support/opencode`,
+  or a project file.
+- Verify in a fresh OpenCode session started after the write; the documentation
+  names no command that lists loaded instruction files, so mark loading unverified
+  unless the session's behavior or an available diagnostic shows it.
+
+Source: [OpenCode rules](https://opencode.ai/docs/rules/),
+[configuration](https://opencode.ai/docs/config/).
+
+## Antigravity
+
+Antigravity is one harness choice covering its app, IDE, and CLI, which read global
+rules from the user's `~/.gemini` directory.
+
+- Use `~/.gemini/AGENTS.md`, the global file that every surface loads, as an
+  always-active rule file without frontmatter. Antigravity adds rules to the system
+  prompt rather than replacing it.
+- Do not write `~/.gemini/GEMINI.md`: Gemini CLI also reads it as global context, so
+  a write there changes a harness the user did not select. Write it only when the
+  user selects that shared file explicitly after this explanation.
+- Rules are cumulative. Inspect `~/.gemini/GEMINI.md`, `~/.gemini/config/AGENTS.md`,
+  `~/.gemini/config/GEMINI.md`, and `~/.gemini/config/rules/*.md`, and report
+  duplicate or conflicting policy without editing them. The IDE does not load the
+  two `~/.gemini/config/` standalone files.
+- A rule file is truncated beyond 24,000 bytes, and all global and always-on rules
+  share a 20,000-token budget; over that budget the largest files become pointers.
+  Check the proposed file's size and report when existing rules may push it over.
+- Edits through **Customizations > Rules > + Global** are acceptable only when the UI
+  shows that they target the approved file. Otherwise write the file directly.
+- Verify in a fresh session: in the app, **Customizations > Installed > Skills &
+  Rules**, filtered to **Rules**; in the IDE, the **Rules** tab of the Customizations
+  panel. The CLI documents no listing, so mark its loading unverified.
+
+Source: [Antigravity rules](https://antigravity.google/docs/rules),
+[Gemini CLI migration](https://antigravity.google/docs/cli/gcli-migration/).
