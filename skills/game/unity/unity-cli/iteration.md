@@ -111,8 +111,8 @@ can miss its parameterized cases; filter by assembly, or list the cases.
 EditMode tests that write engine settings, such as `Time.fixedDeltaTime`, leave
 the changed value in the Editor after the run, and a later
 `AssetDatabase.SaveAssets()` can write it into `ProjectSettings/*.asset`.
-Restore such settings in the test's teardown, and check `git status` for
-`ProjectSettings` changes after a run.
+Check `git status` for `ProjectSettings` changes after a run, and fix a test
+that leaves some as [Testing](../unity-core/workflow.md#testing) describes.
 
 `vcs affected` reports a lower bound: assets loaded by path, name, or
 Addressables escape its analysis. So the finished result needs the complete

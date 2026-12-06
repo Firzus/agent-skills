@@ -159,6 +159,15 @@ nothing about `VisualElement` or Graph Toolkit, compiled from the graph by the
 project's own step. The runtime then depends on the model alone, and the
 authoring view can change without a data migration.
 
+## Asset searches
+
+`AssetDatabase.FindAssets("t:X")` has a fixed cost that limiting it to a folder
+does not reduce: about 40 ms per call in one large project. Keep it out of
+per-item loops, repaints, and per-test setup.
+
+- When a file extension identifies the assets, search with `glob:"*.ext"`, about 1 ms in the same project. It also matches folders, so filter those out with `AssetDatabase.IsValidFolder`.
+- Merge searches for several types into one: `t:` terms in one filter combine with OR.
+
 ## Editor code placement
 
 Editor code lives under `Editor/` folders or Editor asmdefs, and the runtime
