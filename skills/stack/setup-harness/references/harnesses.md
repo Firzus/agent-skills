@@ -106,7 +106,7 @@ The app, the IDE, and the CLI share one destination.
 - **Inspect:** `~/.gemini/GEMINI.md`, `~/.gemini/config/AGENTS.md`,
   `~/.gemini/config/GEMINI.md`, and `~/.gemini/config/rules/*.md`, which load in
   addition to the destination (the IDE skips the two standalone files in
-  `config/`); the rules of plugins in `~/.gemini/config/plugins/`, for the CLI; the
+  `config/`); the rules of enabled plugins in `~/.gemini/config/plugins/`; the
   files these include with `@[label](path)`; and `~/.gemini/config/rules.json`, which
   can add or hide rules.
 - **Limits:** a file is cut beyond 24,000 bytes, includes counted. All global and
