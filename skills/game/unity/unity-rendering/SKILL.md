@@ -142,6 +142,7 @@ Warm up with **`GraphicsStateCollection`** (`UnityEngine.Rendering`).
 - End the loop when the requested count reaches `totalGraphicsStateCount`, not on `isWarmedUp`, which a warmup error can leave false forever.
 - Read the warmup log: `variant not found` means stripping removed the variant; a platform, graphics API, or Quality Level mismatch warning means the collection was traced elsewhere, and only a retrace on the target fixes it.
 - On iOS, keep shared shaders under a single Content Directory Catalog Id. A shader built into separately built content loads as several instances, and the warmup covers only the one the collection names; that was measured outside Content Directories, so confirm it in the Profiler (next item) before restructuring catalogs.
+- On Metal, warmup missed shaders drawn inside a merged native pass (framebuffer fetch, the URP Deferred G-buffer and lighting passes); whether Unity 7 fixes it is unknown. When the Profiler still shows them compiling, draw them once during loading.
 - Hitches that persist show in the Profiler as `Shader.CreateGPUProgram` on the main thread, or as `GpuProgramMetal.GetCachedPipeline` (iOS) and `CreateGraphicsPipelineImpl` (Android) on the render thread.
 
 ## Device tiers
@@ -162,4 +163,3 @@ wastes the high end. [Chapter](https://cyberagentgameentertainment.github.io/Uni
 - Upscale through URP's **Upscaler Priority List** when rendering below native resolution: DLSS on NVIDIA GPUs, FSR on AMD GPUs, and **STP** (Spatial-Temporal Post-Processing) everywhere else and as the fallback. Unity announced DLSS 4.5 and FSR for URP, but the Editor exposes only STP and FSR1: ship STP until a release lists the others, and do not unlock them through hidden scripting defines.
 - **WebGPU** unlocks GRD, GPU occlusion culling, STP, VFX Graph, APV, and compute skinning on the Web. Choose it when a Web build needs those: disable Auto Graphics API and order WebGPU above WebGL2, which stays the default; the page must be served over HTTPS.
 - **DirectStorage** (Windows) cuts load times for textures, meshes, and ECS data on NVMe. The Windows `AsyncReadManager` rewrite extends that to custom reads.
-- Target **ASTC** on mobile and **BC** on desktop.

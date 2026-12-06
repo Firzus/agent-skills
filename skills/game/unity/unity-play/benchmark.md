@@ -24,8 +24,8 @@ with no thinking time (34 turns, 23 s of game time).
 
 Use a disposable project, never the user's game:
 
-1. Create one with `unity projects create` and `--with-pipeline`, from a
-   template that includes the Input System, such as
+1. Create one as [unity-cli](../unity-cli/SKILL.md#run-unity-headless) describes,
+   with `--no-cloud`, then run `unity pipeline install` in it. Use a template that includes the Input System, such as
    `com.unity.template.urp-blank`.
 2. Copy the fixtures under its `Assets/`, and copy its sample scene as
    `DodgeBench.unity` and `RuinsBench.unity`.
@@ -46,10 +46,13 @@ python scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>
 unity command eval --project-path <fixture> --code "PlayFixture.<Game>.Instance.Restart(); return 0;"
 ```
 
+`Restart()` comes last, once `install` has paused the game, so every run starts
+from the same state.
+
 Then delegate one run to the configuration under test, one run at a time:
 runs share the Editor. Give every configuration the same brief, effort, and
 turn budget, and alternate their order across runs. The brief points the model
-to section 3 of [SKILL.md](./SKILL.md#3-play). It gives the turn command with
+to [Turns](./SKILL.md#turns) in SKILL.md. It gives the turn command with
 `--project <fixture> --log <logs>/<run>.jsonl`, forbids any other command, file
 edit, or subagent, and asks for one line back: won or not, turns, deaths.
 

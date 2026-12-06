@@ -86,6 +86,7 @@ class Rule:
     when: str = "-"
     files: list[str] = field(default_factory=list)
     code: str = "runtime"
+    exempt: list[str] = field(default_factory=list)
     check: str = ""
     kind: str = ""
     pattern: re.Pattern | None = None
@@ -107,7 +108,7 @@ def parse_rules() -> list[Rule]:
                 continue
             if current is None:
                 continue
-            item = re.match(r"^- (Level|Scope|When|Files|Code|Check):\s*(.*?)\s*$", raw)
+            item = re.match(r"^- (Level|Scope|When|Files|Code|Except|Check):\s*(.*?)\s*$", raw)
             if not item:
                 continue
             key, value = item.group(1), item.group(2)
@@ -121,6 +122,8 @@ def parse_rules() -> list[Rule]:
                 current.files = [g.strip().strip("`") for g in value.split(",") if g.strip()]
             elif key == "Code":
                 current.code = value
+            elif key == "Except":
+                current.exempt = [m.strip() for m in value.split(",") if m.strip()]
             elif key == "Check":
                 current.check = value
     for rule in rules:
@@ -367,13 +370,13 @@ def classify_method(name: str | None) -> str:
     return "other"
 
 
-def csharp_line_contexts(lines: list[str]) -> list[tuple[str | None, bool]]:
-    """For each line: the enclosing method name and whether it sits in #if UNITY_EDITOR."""
-    contexts: list[tuple[str | None, bool]] = []
+def csharp_line_contexts(lines: list[str]) -> list[tuple[tuple[str, bool] | None, bool]]:
+    """For each line: the enclosing method (name, can resume on later frames) and whether it sits in #if UNITY_EDITOR."""
+    contexts: list[tuple[tuple[str, bool] | None, bool]] = []
     depth = 0
-    frames: list[tuple[int, str]] = []
-    pending: str | None = None
-    expression: str | None = None
+    frames: list[tuple[int, tuple[str, bool]]] = []
+    pending: tuple[str, bool] | None = None
+    expression: tuple[str, bool] | None = None
     # One (in Editor code, every later branch is Editor code) pair per open #if.
     preprocessor: list[tuple[bool, bool]] = []
     in_block_comment = False
@@ -407,11 +410,13 @@ def csharp_line_contexts(lines: list[str]) -> list[tuple[str | None, bool]]:
         code = code.split("//", 1)[0]
         header = METHOD_HEADER.match(code)
         if header and header.group(1) not in NOT_TYPE_TOKENS and header.group(2) not in NOT_METHOD_NAMES:
+            resumes = header.group(1).endswith("IEnumerator") or bool(re.search(r"\basync\s", header.group(0)))
+            method = (header.group(2), resumes)
             if "=>" in code:
-                expression = header.group(2)
+                expression = method
                 pending = None
             elif not code.rstrip().endswith(";"):
-                pending = header.group(2)
+                pending = method
         elif pending and code.lstrip().startswith("=>"):
             expression, pending = pending, None
         elif pending and code.rstrip().endswith(";"):
@@ -484,20 +489,29 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
         contexts = csharp_line_contexts(lines) if is_cs else [(None, False)] * len(lines)
         editor_file = is_editor_path(rel)
         for rule in relevant:
+            whole_file = None
+            if r"\n" in rule.pattern.pattern:
+                joined = "\n".join(lines)
+                whole_file = {joined.count("\n", 0, m.start()) + 1 for m in rule.pattern.finditer(joined)}
             for index, text in enumerate(lines, start=1):
                 if added is not None and index not in added:
                     continue
                 if is_cs and text.lstrip().startswith(("//", "*")):
                     continue
-                if not rule.pattern.search(text):
+                if not (rule.pattern.search(text) if whole_file is None else index in whole_file):
                     continue
-                method, editor_block = contexts[index - 1]
+                enclosing, editor_block = contexts[index - 1]
+                method, resumes = enclosing or (None, False)
+                if method in rule.exempt:
+                    continue
                 editor = is_cs and (editor_file or editor_block)
                 if is_cs and rule.code == "runtime" and editor:
                     continue
                 if is_cs and rule.code == "editor" and not editor:
                     continue
                 context = ("editor" if editor else classify_method(method)) if is_cs else "asset"
+                if context == "init" and resumes:
+                    context = "other"
                 level, reason = override_level(config, rule.id, rule.level, rel, context)
                 if rule.scope == "frame" and context == "init" and reason is None and LEVEL_RANK[level] > LEVEL_RANK["Info"]:
                     level, reason = "Info", "runs at initialization, not per frame"
@@ -563,7 +577,7 @@ def emit_audit(project: Path, out: Path, result: dict, config: dict, paths: list
     if paths is None:
         files, folders = result["audit_assets"], []
     else:
-        files = [p for p in paths if (project / p).is_file()]
+        files = [p.removesuffix(".meta") for p in paths if (project / p).is_file()]
         folders = [p for p in paths if (project / p).is_dir() and p.split("/")[0] in ("Assets", "Packages")]
         if "." in paths:
             folders.append("Assets")
@@ -580,6 +594,7 @@ def emit_audit(project: Path, out: Path, result: dict, config: dict, paths: list
         template, count = re.subn(r"/\*" + name + r"\*/[^;,}\s]*", lambda _: value, template)
         if count != 1:
             sys.exit(f"{AUDIT_TEMPLATE.name}: expected one /*{name}*/ marker, found {count}")
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(template, encoding="utf-8")
 
 

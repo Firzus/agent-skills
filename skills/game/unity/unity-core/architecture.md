@@ -37,7 +37,7 @@ decouple systems without singletons. They are assets: see
 - Await each `Awaitable` instance once. Instances return to a pool after awaiting, so a stored one is a use-after-free.
 - Dispose every `CancellationTokenSource` you create: `using var` for one scoped to a method, including every `CreateLinkedTokenSource` result; for one held in a field, dispose the old instance before replacing it and dispose the last in `OnDestroy`. A linked source registers itself on each source token, so an undisposed one keeps short-lived objects reachable from a long-lived token. Dispose the `CancellationTokenRegistration` that `token.Register` returns the same way. [Chapter](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/inada-taketo-1.html)
 - Adopt **UniTask** where you need `WhenAll`/`WhenAny`, PlayerLoopTiming control, async LINQ, or leak tracking. It is the one supported step off this row.
-- Keep coroutines for trivial fire-and-forget sequencing. Raw .NET `Task` continues on the thread pool with no PlayerLoop awareness, which is why engine work stays on `Awaitable`.
+- Keep coroutines for trivial fire-and-forget sequencing. Raw .NET `Task` allocates on each suspended call and knows nothing of the PlayerLoop: awaited on the main thread it resumes there, but `Task.Delay` ignores `Time.timeScale` and leaving Play Mode does not stop it.
 
 ## Jobs, Burst, ECS
 

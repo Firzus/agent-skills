@@ -167,13 +167,13 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - Fix: Declare value types `readonly struct` where possible, and pass large ones by `in` or `ref`.
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
 
-### US01 Empty or unneeded Unity message
+### US01 Empty Unity message
 - Level: Warning
 - Scope: any
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `\bvoid\s+(Update|LateUpdate|FixedUpdate|OnGUI)\s*\(\s*\)`
+- Check: `\bvoid\s+(Update|LateUpdate|FixedUpdate)\s*\(\s*\)\s*\{(?:\s|//[^\n]*)*\}`
 - Reason: Unity calls each message from native code on every instance every frame, even when the body is empty.
 - Fix: Delete messages with an empty or template body.
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)

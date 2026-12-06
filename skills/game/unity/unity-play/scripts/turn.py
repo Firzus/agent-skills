@@ -171,7 +171,7 @@ def play(options):
     start = time.time()
     status, reply = run_eval(options, code, timeout)
     if options.log:
-        entry = {"start": start, "end": time.time(), "args": [options.action, options.frames], "rc": status, "reply": reply[:2000]}
+        entry = {"start": start, "end": time.time(), "args": [options.action, options.frames], "rc": status, "reply": reply}
         with open(options.log, "a", encoding="utf-8") as log:
             log.write(json.dumps(entry) + "\n")
     report(status, reply)

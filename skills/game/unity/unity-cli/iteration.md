@@ -28,8 +28,8 @@ The user's Editor belongs to the user:
 2. Otherwise, start the Editor executable directly as a harness background
    task, not with `unity open .`, which detaches the Editor so it outlives the
    session. Read `m_EditorVersion` from `ProjectSettings/ProjectVersion.txt`,
-   take that version's `location` from `unity editors list --json` (when it is
-   not installed, stop and ask the user whether to install it: another version
+   take that version's `location` from `unity editors --installed --json` (when it
+   is not listed, stop and ask the user whether to install it: another version
    would upgrade the project), and run the
    executable in the foreground of the background task, without `-automated`,
    so each dialog waits for the user's answer:
@@ -146,6 +146,15 @@ At the end of the task, leave the Editor open: the user may still be working
 in it, and it closes with the session. Close it only when the user asks or
 agrees. Then, when `scene list_open` reports unsaved changes, ask the user
 whether to save them (`save_all`) or discard them. After saving, check
-`isDirty` again, and close with `unity close .` only when no scene is dirty or
-the user agreed to discard: the close saves nothing. A normal close ends the
+`isDirty` again, and close with `unity close . --if-saved`, which refuses while a
+scene is unsaved. Use plain `unity close .`, which saves nothing, only when the
+user agreed to discard. A normal close ends the
 background task on its own; stop the task only when the close fails.
+
+## An Editor opened for the agent
+
+An Editor the agent opened only for its own work, such as playing the game or a
+performance audit, would block the next headless run. When that work ends and
+the user has not started using the Editor, close it with
+`unity close . --if-saved`. When it refuses, or the user may be working in it,
+follow [End the trial](#end-the-trial).

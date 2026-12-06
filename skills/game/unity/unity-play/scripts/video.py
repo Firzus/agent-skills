@@ -64,7 +64,8 @@ def captions(log, frame_index, fps, title):
         if obs.get("lastEvent"):
             status.append(obs["lastEvent"])
         words = str(controls).split()
-        action = controls if words and words[0].lower() in SKILLS else f"{controls} x {frames} frames"
+        is_skill = bool(words) and words[0].lower() in SKILLS and words != ["wait"]
+        action = controls if is_skill else f"{controls} x {played} frames"
         top = f"{title}  |  turn {turn}: {action}" if title else f"turn {turn}: {action}"
         events.append(f"Dialogue: 0,{ass_time(begin)},{ass_time(finish)},Top,,0,0,0,,{ass_text(top)}")
         if status:

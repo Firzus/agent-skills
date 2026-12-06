@@ -24,17 +24,6 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - Fix: Build the window in `CreateGUI` with UI Toolkit. Keep IMGUI for controls that must look like Unity's own and have no UI Toolkit equivalent, hosted in an `IMGUIContainer`.
 - Source: [Unity Performance Tuning Tips 2026: choosing between UI systems](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/zaitsu-hiromu-2.html)
 
-### UI10 UGUI and UI Toolkit overlaid on one screen
-- Level: Critical
-- Scope: any
-- When: -
-- Files: *.unity, *.prefab
-- Code: any
-- Check: MANUAL
-- Reason: Each system orders only its own content, and no property orders one against the other; UI composited through a render texture receives no input. A screen that relies on their overlap loses control of draw order and input.
-- Fix: Keep each screen in one system, UI Toolkit for new screens, and order overlapping UI Toolkit elements with `z-index`. See [unity-ui](../../unity-ui/SKILL.md#stacking-order).
-- Source: [Unity Performance Tuning Tips 2026: choosing between UI systems](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/zaitsu-hiromu-2.html)
-
 ### UI12 UGUI or TextMeshPro added
 - Level: Warning
 - Scope: any

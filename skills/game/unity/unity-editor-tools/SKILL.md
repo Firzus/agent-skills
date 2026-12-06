@@ -65,7 +65,7 @@ The Editor resolves this path only with its extension; without it, it logs
 
 Check the mockup's CSS against
 [From a CSS mockup to USS](../unity-ui/SKILL.md#from-a-css-mockup-to-uss) before matching it,
-and compare captures as [unity-cli](../unity-cli/SKILL.md#capture-visual-evidence)
+and compare captures as [unity-cli](../unity-cli/capture.md)
 describes: screen scaling changes their size.
 
 ## Dropdown menus
@@ -118,7 +118,7 @@ assets it does not need:
 | --- | --- |
 | Generic UI — play, warning, settings, folder | Built-in Editor icons |
 | Domain state — hitbox open, i-frame, cancel window | `painter2D` |
-| Artwork a path cannot express | An imported PNG sprite |
+| Artwork a path cannot express | An SVG file (a core module, no package needed), or a PNG sprite for raster art |
 
 Built-in icons come from `EditorGUIUtility.IconContent("name")` in C#, or a
 USS `background-image`. They already follow the Light and Dark skins through
@@ -136,7 +136,7 @@ Separate the icon's shape from its colour, so one drawn shape covers many
 states through tinting rather than shipping a file per variant.
 
 For an imported PNG: Sprite (2D and UI), Single mode, Alpha Is Transparency on,
-Full Rect, mipmaps off, square at 64, 128, or 256. SVG is a core module, so vector files are an option without adding a package dependency.
+Full Rect, mipmaps off, square at 64, 128, or 256.
 
 `[Icon("path")]` on a `MonoBehaviour` or `ScriptableObject` sets the script's
 icon in the Project window and Inspector, which is what gives authored assets a

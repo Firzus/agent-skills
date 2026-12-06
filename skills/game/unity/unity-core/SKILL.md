@@ -43,11 +43,11 @@ Discussions posts: the manual still carries pages written for earlier versions.
 | Authoring UI for a custom tool | **UI Toolkit** — [unity-editor-tools](../unity-editor-tools/SKILL.md) | Odin, IMGUI, a node canvas |
 | Heterogeneous items in one authored list | **`[SerializeReference]`** + `AdvancedDropdown` | one list per type |
 | Tool icons | **Built-in Editor icons**, then `painter2D` | shipping PNG variants per state |
-| Async | **`Awaitable`** + `CancellationToken` | coroutines, raw `Task` |
+| Async | **`Awaitable`** + `CancellationToken`, see [architecture.md](./architecture.md#async) | coroutines, raw `Task` |
 | Static state across Play Mode entries | **`[AutoStaticsCleanup]`**, see [runtime.md](./runtime.md#static-state) | expecting a reload to reset it |
 | Runtime loading | **Addressables** + `AssetReference`, every group on the **Content Directory** schema; post-install content goes through a project system until Unity ships remote Content Directories, see [assets.md](./assets.md#addressables); settings needed before the first scene go through the [Preloaded Assets](./assets.md#settings-needed-before-the-first-scene) | `Resources/`, `Loadable<T>` without Addressables |
 | Input | **Input System** action maps | legacy Input Manager |
-| Audio | **built-in AudioMixer** — [workflow.md](./workflow.md) | FMOD/Wwise |
+| Audio | **built-in AudioMixer** — [workflow.md](./workflow.md#audio) | FMOD/Wwise |
 | Render pipeline | **URP** — [unity-rendering](../unity-rendering/SKILL.md) | Built-In, HDRP |
 | Custom render passes | **Render Graph** | `ScriptableRenderPass.Execute` |
 | Lighting, static scenes | **Adaptive Probe Volumes** + baked lightmaps | Light Probe Groups |
@@ -56,9 +56,9 @@ Discussions posts: the manual still carries pages written for earlier versions.
 | Draw-call reduction and occlusion | **GPU Resident Drawer** + GPU occlusion culling | static batching |
 | Pooling | **`UnityEngine.Pool`** | hand-rolled pools |
 | Object identity | **`EntityId`** (64-bit) | `GetInstanceID()`, `int` ids |
-| Hot paths | **Jobs + Burst** | a full ECS rewrite |
+| Hot paths | **Jobs + Burst**, see [architecture.md](./architecture.md#jobs-burst-ecs) | a full ECS rewrite |
 | Netcode | **Unity Netcode** with GhostObjects — [unity-multiplayer](../unity-multiplayer/SKILL.md) | Netcode for GameObjects |
-| Authority | **client-server** | distributed authority |
+| Authority | **client-server**, see [unity-multiplayer](../unity-multiplayer/SKILL.md#authority) | distributed authority |
 | Sessions, matchmaking, relay | **Multiplayer Services** | Lobby + Matchmaker + Relay separately |
 | Server builds | **Dedicated Server** + Multiplayer Roles | a hand-stripped client build |
 | Testing multiple peers | **Multiplayer Play Mode** | several Editor installs |
@@ -79,7 +79,7 @@ Say which row you left and what made it worth leaving.
 | --- | --- |
 | CoreCLR runtime, static state, serialization, `EntityId` | [runtime.md](./runtime.md) |
 | Composition, asmdefs, `Awaitable`, Jobs/Burst/ECS, profiling, allocations | [architecture.md](./architecture.md) |
-| Exceptions, nullability, `async void`, the `UnityEngine.Object` null trap | [code-standards.md](./code-standards.md) |
+| Nullability, `ConfigureAwait`, the `UnityEngine.Object` null trap | [code-standards.md](./code-standards.md) |
 | Folder layout, naming, GUID-safe renames | [project-structure.md](./project-structure.md) |
 | Addressables, Content Directories, import settings, scenes, prefabs | [assets.md](./assets.md) |
 | Input, audio, version control, CI, builds, testing | [workflow.md](./workflow.md) |

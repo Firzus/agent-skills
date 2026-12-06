@@ -32,9 +32,8 @@ command discovery, and rules on whose Editor it is apply here.
   settings that sends all input to the game regardless of focus. Nothing is
   saved to the project, and the original settings come back at `finish` or
   when Play Mode exits. Meanwhile the user's own keystrokes in the Editor also
-  reach the game. The legacy Input Manager accepts no injected input: for such
-  a game, call its gameplay methods through `eval` and report that input itself
-  went untested.
+  reach the game. The legacy Input Manager accepts no injected input, so this
+  skill cannot play a game that uses only it.
 - **Read state as text, not pixels.** A compact JSON observation costs a
   fraction of a screenshot in tokens and latency. Capture the Game view only
   for a question the state cannot answer, such as whether something is drawn.
@@ -96,8 +95,8 @@ command discovery, and rules on whose Editor it is apply here.
 map, and adapter (when the game takes one) known.
 
 **Blocked:** the user declines Play Mode in their Editor, or the play
-model, the Pipeline, or Python is missing: report what is missing and stop. A game on the legacy Input
-Manager is played through `eval` calls, as the principles describe.
+model, the Pipeline, an active Input System, or Python is missing: report what
+is missing and stop.
 
 ## 2. Start a session
 
@@ -118,7 +117,7 @@ until then the Editor stays paused with its input settings swapped.
 
 When the user wants to watch the session, add `--record <folder>` to
 `install`, with a folder outside the project and a fixed frame rate (not
-`--fps 0`), and add `--log <file>` to the turn command given to the play model.
+`--fps 0`).
 Every played frame of the main camera is then saved there, at about 17 ms per
 frame, and [step 4](#4-finish) turns the frames into a video. Overlay UI drawn on the
 screen rather than by a camera is not in these frames.
@@ -136,12 +135,14 @@ screen rather than by a camera is not in these frames.
 This table is the only place that names the play model: when a benchmark
 finds a faster configuration that still wins every run, change it here.
 
-Hand this section to a subagent on the play model, with exactly these
+Hand [Turns](#turns) to a subagent on the play model, with exactly these
 settings. Give it the goal, the turn budget, the exact turn command with
-`--project`, the key map, and what the observation fields mean. Allow it only
+`--project` and `--log <file>` (outside the project), the key map, and what the
+observation fields mean. Allow it only
 the turn command: no file edit, no other Unity command, no subagent. Ask for
-the outcome, turns, and failures in one line. Never play on another model
-instead. To compare models on a new release, follow [benchmark.md](./benchmark.md).
+the outcome, turns, and failures in one line. When the host
+cannot run that model with these settings, stop and report it; play on another
+model only if the user then asks for it. To compare models on a new release, follow [benchmark.md](./benchmark.md).
 
 ### Turns
 
@@ -224,5 +225,5 @@ expression and run `install` again.
    its start, its key actions, and its end; the `video-report` skill, when
    installed, details that review.
 4. Report the outcome, turns, game time, failures (deaths, resets), and
-   wall-clock time; name any input that went through `eval` instead of the
-   Input System.
+   wall-clock time, taken from the log: its first `start`, its last `end`, and
+   the `frame` of its replies.
