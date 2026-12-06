@@ -116,6 +116,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - When: -
 - Files: *.cs
 - Code: runtime
+- Except: FixedUpdate
 - Check: `\.Move(?:Position|Rotation)\s*\(`
 - Reason: `MovePosition` and `MoveRotation` take effect at the next physics step; called from `Update`, several calls collapse into one step and interpolation stutters. Confirm the enclosing method.
 - Fix: Call them from `FixedUpdate`, with interpolation on the Rigidbody for smooth rendering.

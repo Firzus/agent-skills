@@ -28,7 +28,9 @@ The user's Editor belongs to the user:
 2. Otherwise, start the Editor executable directly as a harness background
    task, not with `unity open .`, which detaches the Editor so it outlives the
    session. Read `m_EditorVersion` from `ProjectSettings/ProjectVersion.txt`,
-   take that version's `location` from `unity editors list --json`, and run the
+   take that version's `location` from `unity editors --installed --json` (when it
+   is not listed, stop and ask the user whether to install it: another version
+   would upgrade the project), and run the
    executable in the foreground of the background task, without `-automated`,
    so each dialog waits for the user's answer:
 
@@ -38,10 +40,13 @@ The user's Editor belongs to the user:
 
    On macOS, `location` is the `Unity.app` bundle; run
    `Unity.app/Contents/MacOS/Unity` inside it.
+   Set the task's time limit to the longest the harness allows: when it
+   expires, the harness can stop the task and the Editor with it.
 3. Prove readiness as [Connect to a running Editor](./SKILL.md#connect-to-a-running-editor) describes.
-4. Tell the user that the Editor is tied to this session: ending the session
-   or stopping the task can close it without saving, so they save their work
-   before they end the session.
+4. Tell the user that the Editor is tied to this session: ending the session,
+   stopping the task, or reaching its time limit can close it without saving.
+   Give them that limit, if there is one, and offer `unity open .` instead when
+   they plan to work longer: that Editor outlives the session.
 
 When the harness cannot run background tasks, open it with `unity open .`
 instead and tell the user it will outlive the session and that they close it
@@ -89,8 +94,8 @@ run will ask to save, then start it.
    `testAssemblies`; `unity command test list` gives each assembly's mode.
 2. Run each affected assembly with
    `unity command test run --mode <editor|playmode> --filter <assembly> --filter_type assembly --async_tests true`.
-   A synchronous run fails when the CLI's 30-second command timeout expires,
-   and its results are lost.
+   A synchronous run fails when the command's timeout expires, and its results
+   are lost.
 3. Poll `unity command test status`. Until the new run reports `running`, it
    still returns the previous run's result, such as a total of 0 or another
    fixture's results: wait for `running` before treating `completed` as this
@@ -111,15 +116,13 @@ can miss its parameterized cases; filter by assembly, or list the cases.
 EditMode tests that write engine settings, such as `Time.fixedDeltaTime`, leave
 the changed value in the Editor after the run, and a later
 `AssetDatabase.SaveAssets()` can write it into `ProjectSettings/*.asset`.
-Restore such settings in the test's teardown, and check `git status` for
-`ProjectSettings` changes after a run.
+Check `git status` for `ProjectSettings` changes after a run, and fix a test
+that leaves some as [Testing](../unity-core/workflow.md#testing) describes.
 
-`vcs affected` reports a lower bound: assets loaded by path, name, or
-Addressables escape its analysis. So the finished result needs the complete
-suite in both modes without a filter: run it once, on the result you hand back
-after the last corrections (a pause or a progress report is not a handback),
-headless when the Editor can be closed, otherwise with the same asynchronous
-run and bounded poll. Until then, run the affected assemblies.
+The affected assemblies serve while iterating. The complete suite that the
+result needs, as **Which tests** in [Run Unity headless](./SKILL.md#run-unity-headless)
+describes, runs headless when the Editor can be closed, otherwise with the same
+asynchronous run and bounded poll.
 
 ## Prepare the user's trial
 
@@ -144,8 +147,26 @@ After the user reports, read the Console entries logged during the trial with
 
 At the end of the task, leave the Editor open: the user may still be working
 in it, and it closes with the session. Close it only when the user asks or
-agrees. Then, when `scene list_open` reports unsaved changes, ask the user
-whether to save them (`save_all`) or discard them. After saving, check
-`isDirty` again, and close with `unity close .` only when no scene is dirty or
-the user agreed to discard: the close saves nothing. A normal close ends the
-background task on its own; stop the task only when the close fails.
+agrees, and only after looking for unsaved work in all three places:
+
+- scenes, through `scene list_open`;
+- other assets, such as a material or a ScriptableObject, through an `eval` that
+  lists the loaded objects for which `EditorUtility.IsPersistent` and
+  `EditorUtility.IsDirty` are both true, with their `AssetDatabase.GetAssetPath`;
+- an open prefab, through `PrefabStageUtility.GetCurrentPrefabStage()` and its
+  scene's `isDirty`.
+
+When something is unsaved, ask the user whether to save it or discard it. After
+saving, check again, then close with `unity close . --if-saved`, which refuses
+while a scene is unsaved but does not check other assets. Use plain
+`unity close .`, which saves nothing, only when the user agreed to discard. A
+normal close ends the background task on its own; stop the task only when the
+close fails.
+
+## An Editor opened for the agent
+
+An Editor the agent opened only for its own work, such as playing the game or a
+performance audit, would block the next headless run. When that work ends and
+the user has not started using the Editor, run the unsaved-work checks of
+[End the trial](#end-the-trial), then close it with `unity close . --if-saved`.
+When something is unsaved, or the user may be working in it, ask first.

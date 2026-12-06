@@ -17,7 +17,10 @@ Use the **Unity CLI** to drive the Editor and development Player builds from a
 terminal, rather than asking the user to click through the Editor.
 
 It is **experimental / beta**. Read `unity --help` and the relevant subcommand
-help before composing commands: they take precedence over examples here.
+help before composing commands: they take precedence over examples here, which
+follow CLI 1.0.1. Global flags cover JSON output and exit codes — see the
+[CLI reference](https://docs.unity.com/en-us/unity-cli/unity-cli-reference) — so
+parse JSON and branch on exit codes rather than scraping human-readable output.
 
 The CLI is free and independent of Unity AI — no subscription, and it drives a
 local Editor offline. The paid in-Editor AI Assistant is a separate product.
@@ -32,6 +35,8 @@ who needs it:
 | --- | --- |
 | The agent: compiling, EditMode and PlayMode tests, builds, generating scenes or assets, capturing evidence | Headless, as described in [Run Unity headless](#run-unity-headless): a batch-mode Editor that shows no window and no dialog |
 | The user: they will try something in the Editor, or ask for it to be opened | An interactive Editor tied to the harness session, as described in [iteration.md](./iteration.md), where the agent runs nothing on its own behalf without the user's agreement |
+| The agent playing the game, as [unity-play](../unity-play/SKILL.md) describes | An interactive Editor, which Play Mode input needs: tell the user, then open it as [iteration.md](./iteration.md#open-the-editor-for-the-session) describes and close it as [An Editor opened for the agent](./iteration.md#an-editor-opened-for-the-agent) describes. In an Editor the user already has open, only with their agreement |
+| The agent auditing assets and settings, as [unity-performance](../unity-performance/SKILL.md) describes | An Editor reachable through the Pipeline: ask before using the user's or opening one, and close one opened for it as [An Editor opened for the agent](./iteration.md#an-editor-opened-for-the-agent) describes |
 
 A batch run needs the project's interactive Editor closed. When the user's
 Editor is open, the agent never closes it to make room: it asks, or waits until
@@ -39,6 +44,9 @@ the user is done, as [iteration.md](./iteration.md#agent-work-while-the-editor-i
 describes.
 
 ## Install
+
+When `unity` is missing, ask the user before installing it; if they decline,
+report which steps stay undone.
 
 Take the install line from the [CLI docs](https://docs.unity.com/en-us/hub/unity-cli);
 on Windows use the native PowerShell installer rather than WSL. No Hub is needed.
@@ -49,8 +57,7 @@ Installation and update traps:
   `unity` resolves only in shells started afterwards. Already-open terminals
   report "command not found" until restarted — `unity doctor` flags this as
   `check.binary-on-path`.
-- `unity editors list` mixes downloadable versions into the installed ones. Only
-  rows carrying a path in the `Installed` column exist on disk.
+- List the Editors on disk with `unity editors --installed --json`.
 - `unity doctor` comes first when anything fails to connect: it names the
   configuration problem directly, which beats inferring it from a failed call.
 - On Windows, a running `unity.exe --internal-identity-serve` helper can lock the
@@ -69,13 +76,20 @@ command's `--help`:
 ```bash
 unity test . --mode EditMode --output ../results/edit.xml
 unity test . --mode PlayMode --output ../results/play.xml
-unity build . --target StandaloneWindows64 --output-path ./Build/MyGame.exe
-unity run . --no-tail -l ../logs/gen.log -- -executeMethod MyGame.EditorTools.Generate
+unity build . --target StandaloneWindows64 --output ./Build/MyGame.exe
+unity run . --no-tail --log-file ../logs/gen.log -- -executeMethod MyGame.EditorTools.Generate
 ```
 
 - **Tests.** `test` writes an NUnit XML report; read results from it and keep
   reports out of version control. EditMode and PlayMode tests both run
   headless, including physics and frame advance.
+- **Which tests.** While iterating, run `unity test . --affected` once
+  with `--mode EditMode` and once with `--mode PlayMode` (add `--since <ref>` to
+  include committed branch work). The selection is a lower
+  bound: assets loaded by path, name, or Addressables escape its analysis. So
+  the finished result needs the complete suite in both modes without a filter:
+  run it once, on the result you hand back after the last corrections (a pause
+  or a progress report is not a handback).
 - **Long runs.** A complete suite can take many minutes. Start it as a harness
   background task and wait for the harness's completion notice, not in a
   foreground `until … sleep` loop, which holds the turn so that a pause or a
@@ -95,6 +109,8 @@ unity run . --no-tail -l ../logs/gen.log -- -executeMethod MyGame.EditorTools.Ge
   after `--` for `unity run`) the device is `Null`: logic tests pass, but
   rendering silently returns meaningless pixels, so keep it off any run whose
   result depends on an image.
+- **Splitting.** When one Editor takes too long, [split-suite.md](./split-suite.md)
+  shows how to share a suite between copies of the project.
 - **Builds.** `--execute-method` is optional: without it, the CLI uses a build
   profile. `--profile` supplies its own target.
 - **Registered commands.** `unity run --command <name>` executes one Pipeline
@@ -102,51 +118,22 @@ unity run . --no-tail -l ../logs/gen.log -- -executeMethod MyGame.EditorTools.Ge
   `game_view` fails there. Capture through an `-executeMethod` method that opens
   the scene and renders its camera instead.
 
-Create a project with `unity projects create <name> --path <parent>
---editor-version <version> --template <template-id>`. The parent directory must
-exist, and non-interactive creation needs an explicit template, for example
+Create a project with `unity projects create <name> --output-dir <parent>
+--editor-version <version> --template <template-id> --no-cloud`. Without
+`--no-cloud`, a signed-in run links the project to a new Unity Cloud project:
+leave it out only when the user asks for one. The parent directory must exist,
+and non-interactive creation needs an explicit template, for example
 `com.unity.template.urp-blank`.
-
-`unity open` stops with `PROJECT_UPGRADE_REQUIRED` on a project saved by an
-older Editor. Report it and stop: moving a project to a newer Editor is the
-user's decision.
-
-The separate Pipeline command `unity command build` builds asynchronously in
-the running Editor. Follow it with `build_status` until completion and inspect
-the full BuildReport; submission alone is not success. Discover their schemas
-with `unity command --query build --detail full --json` before invoking them.
-
-### Split a long suite across Editors
-
-A project accepts one Editor at a time, so a parallel run gives each Editor its
-own copy of the project. Copy everything but `.git`, `Temp` and `Logs`: a copied
-`Library` spares the full reimport, and later runs only refresh the changed
-files. Leave out a copy's imported third-party packages only when no test
-depends on them, and confirm it with a full run on that copy.
-
-Then hand each copy part of the suite through `--filter`. Check on the installed
-CLI before relying on `--shard`: as of CLI 1.0.0 it sends every test name as its
-own filter, and the Test Framework's filtering time grows with the filters'
-total length, so on a suite of thousands of tests the shards spend minutes
-before running a test. Build the groups from the previous run's report instead:
-
-- Balance groups by the recorded durations of whole fixtures, not test counts.
-- Give each group one short regex over full names, such as a namespace and
-  class-name prefixes, rather than a list of every test.
-- The filter is matched against suite names too, and a match on an assembly or
-  namespace suite selects every test below it. Exclude those names from each
-  regex.
-- Verify the split from the reports: every test of the full run appears in
-  exactly one shard.
-
-Gains flatten past a machine-dependent number of Editors; time two counts
-before settling on one.
 
 ## Connect to a running Editor
 
 Live Editor access requires `com.unity.pipeline`. Check the CLI version,
 `ProjectSettings/ProjectVersion.txt`, and resolved package version before
-`unity pipeline install` or `unity pipeline upgrade`.
+`unity pipeline install` or `unity pipeline upgrade`, and ask the user first:
+both change the project's package manifest.
+
+Pass `--project-path <project>` to `unity command` and `unity recompile` when
+running outside the project folder or when several Editors are open.
 
 ### Compatibility gate
 
@@ -154,14 +141,19 @@ The CLI and Pipeline are experimental and change together. Verify the
 installed pair on the project rather than assuming a release behaves like an
 earlier one.
 
-- Change the CLI or Pipeline version deliberately, not by reflex, and pass an explicit `--package-version` to `unity pipeline install`. A mismatched pair can fail only on commands with arguments, or fail to compile and drop the Editor into Safe Mode.
+A project keeping the AI Assistant package alongside the CLI needs
+it at **2.20.0-pre.2 or later**: earlier versions conflict with the CLI or crash
+the CoreCLR Editor. Check the version in `Packages/manifest.json` before
+diagnosing anything else about a broken connection.
+
+- Change the CLI or Pipeline version deliberately, not by reflex, and pass an explicit `--version` to `unity pipeline install`. A mismatched pair can fail only on commands with arguments, or fail to compile and drop the Editor into Safe Mode.
 - After connecting, verify a harmless command **with an argument**, such as the readiness `eval` below. An argument-free command succeeding proves only the connection.
 - Pipeline releases can rename commands. After any Pipeline upgrade, rediscover names with `unity command --detail full --json` before using a command name from this file; `unity command --obsolete-command-names` maps renamed commands to their new names.
 
 A first installation can be picked up by a running Editor; after a package
-version change, close and reopen it so the changed manifest is loaded. Open
-the Editor as [iteration.md](./iteration.md#open-the-editor-for-the-session)
-describes, then wait until it accepts commands:
+version change, it must be closed, as [End the trial](./iteration.md#end-the-trial)
+describes, and reopened so the changed manifest is loaded. Open the Editor as
+[iteration.md](./iteration.md#open-the-editor-for-the-session) describes, then wait until it accepts commands:
 
 ```bash
 unity status --until-ready           # waits for the Editor to report ready
@@ -176,8 +168,9 @@ while `unity status` keeps showing `ready`.
 
 The first successful `eval` with an argument is the readiness proof. While the
 Editor is busy, the CLI keeps retrying a command until its `--timeout`, so size
-that timeout to the import: several minutes for a cold `Library`. If it still expires with `Server Busy` or `settling`, rerun it
-within a total time limit, then report the timeout rather than proceeding.
+that timeout to the import: several minutes for a cold `Library`. If it still
+expires with `Server Busy` or `settling`, rerun it within a total time limit,
+then report the timeout rather than proceeding.
 `EDITOR_NOT_READY` quoting a dialog means the Editor waits for someone to
 answer it. Treat any other error as a real failure.
 
@@ -187,13 +180,12 @@ use its `--project-path` filter when needed. A modal dialog can show there as
 during a test run can leave it at `ready` instead, while main-thread commands
 fail with `EDITOR_NOT_READY` quoting the dialog.
 
-`unity open . --args -automated` (`--args` forwards raw flags to the Editor)
-opens an Editor that shows no dialog and answers each one with cancel:
+Never open an Editor with `-automated`, but recognize one that was: it shows no
+dialog and answers each one with cancel:
 `EditorUtility.DisplayDialog` returns `false`, `DisplayDialogComplex` returns
 `1`. Tools that confirm before acting then abort silently, and quitting with
-unsaved changes stops at the hidden "Save changes?" prompt. The CLI works with
-or without the flag. A running Editor auto-answers dialogs when this returns
-`false`:
+unsaved changes stops at the hidden "Save changes?" prompt. An
+Editor was opened this way when this returns `false`:
 
 ```bash
 unity command eval --code "return UnityEditorInternal.InternalEditorUtility.isHumanControllingUs;" --result-only --timeout 60
@@ -214,17 +206,37 @@ Discover per-project schemas with `unity command --detail full --json` before in
 `--tag <tag>` lists one tag's commands, and `--query <term>` searches command
 names and descriptions.
 
+Use fully qualified component types, such as `--type MyGame.Gameplay.Trigger`.
+Arrays are JSON: `--instance_ids "[123]"`, `--scenes '["Assets/X.unity"]'`.
+Ensure PowerShell passes the embedded JSON quotes intact; native argument
+handling varies by PowerShell version. Inspect received parameters on failure.
+
+Use `--runtime <player-name>` for a development Player rather than the Editor.
+
 `unity status` reporting an empty table means no Editor is connected: the
 package may be missing, still importing, or failing to compile. Read the
 project's `Logs/Editor.log` for the compile errors.
 
+`unity open` stops with `PROJECT_UPGRADE_REQUIRED` on a project saved by an
+older Editor. Report it and stop: moving a project to a newer Editor is the
+user's decision.
+
+The separate Pipeline command `unity command build` builds asynchronously in
+the running Editor. Follow it with `build_status` until completion and inspect
+the full BuildReport; submission alone is not success. Discover their schemas
+with `unity command --query build --detail full --json` before invoking them. In
+the user's Editor, it needs their agreement like any other agent work.
+
 Check compilation in a running Editor with `unity recompile` before invoking
-commands that depend on new code; it exits 0 when compilation succeeds.
+commands that depend on new code; it exits 0 when compilation succeeds. It
+reloads the Editor's code, so check first that the user is not in Play Mode, as
+[iteration.md](./iteration.md#agent-work-while-the-editor-is-open) describes.
 
 ## Run C# against the live Editor
 
-`eval` (inline code) and `script eval` (a file) compile with Roslyn and run on
-the Unity main thread **without a project recompile or code reload**. Read live
+`script eval` takes inline code (`--code`) or a file (`--file`); `eval` is its
+short name, used here for inline code. It compiles with Roslyn and runs on the
+Unity main thread **without a project recompile or code reload**. Read live
 state rather than guessing from files:
 
 ```bash
@@ -238,43 +250,9 @@ against the project root. Supply a Roslyn script body: fully qualified names,
 no `using` directives, and a final `return`, rather than a normal C#
 compilation unit.
 
-Use fully qualified component types, such as `--type MyGame.Gameplay.Trigger`.
-Arrays are JSON: `--instance_ids "[123]"`, `--scenes '["Assets/X.unity"]'`.
-Ensure PowerShell passes the embedded JSON quotes intact; native argument
-handling varies by PowerShell version. Inspect received parameters on failure.
-
-Use `--runtime <player-name>` for a development Player rather than the Editor.
-
-## Capture visual evidence
-
-Capture for the agent's own evidence headless, as
-[Run Unity headless](#run-unity-headless) describes; the commands below need a
-running interactive Editor. Default to `capture_editor_element` for Editor UI. Read the project's capture
-policy first: full-screen restrictions belong in its `AGENTS.md`, not in the
-CLI's capabilities. Discover the selector and output arguments from the schema.
-An Editor capture follows the screen's scaling (a 22px row measures 27px at
-125%), so compare it with a mockup rendered at the same scale.
-
-An Inspector can report `No element matched selector` despite the correct
-selection and selector because its UI Toolkit tree has not been built yet.
-Via `script eval`, call `UnityEditor.ActiveEditorTracker.sharedTracker.ForceRebuild()`
-then `Repaint()` on the target Inspector window. Allow an Editor repaint before
-retrying capture; if it still fails, inspect the tree and selector.
-
-Use scene/game captures for scene evidence, not as proof that overlay UI is
-visible: `game_view` with `source=camera` renders the camera only and
-silently omits composited overlays, while its default `source=screen` keeps
-them. Where project policy permits,
-`UnityEngine.ScreenCapture.CaptureScreenshot` captures the rendered game
-buffer, not the desktop. It writes asynchronously; verify the file exists
-before inspecting it.
-
-`game_view --save_path` refuses paths outside the project, and resolves every
-other path, relative or absolute, under `Assets/` (`Temp/shot.png` becomes
-`Assets/Temp/shot.png`), where the file and its `.meta` get imported. Omit
-`save_path`, take the inline base64 PNG from the JSON result, and decode it to
-a file outside the project. `screenshot --output` resolves against the project
-root.
+Before capturing an Editor window, an Inspector, or the Game view, read
+[capture.md](./capture.md): which command shows what, where files land, and
+screen scaling.
 
 ## Expose project commands
 
@@ -314,21 +292,3 @@ configure MCP from `unity mcp configure --help`.
 Connect agents through the CLI, including `unity mcp`, rather than the MCP
 server inside `com.unity.ai.assistant`: Unity's AI Assistant documentation
 points MCP users to the CLI.
-
-A project keeping the AI Assistant package alongside the CLI needs
-it at **2.20.0-pre.2 or later**: earlier versions conflict with the CLI or crash
-the CoreCLR Editor. Check the version in `Packages/manifest.json` before
-diagnosing anything else about a broken connection.
-
-## Working against a project
-
-1. Decide who needs Unity ([Choose who the Editor is for](#choose-who-the-editor-is-for)); for the agent's own work, stay headless.
-2. Check the compatibility gate before installing or upgrading Pipeline.
-3. `unity doctor` on connection failure; `unity status --until-ready` to identify the Editor, then the readiness `eval` to confirm it accepts commands with arguments.
-4. `unity command --detail full --json`, or `--query <term>`, to discover commands and their parameter schemas.
-5. Read-only `eval --code` calls to observe live state.
-6. A registered `[CliCommand]` for recurring operations; verify actual completion.
-
-Global flags cover JSON output and exit codes — see the
-[CLI reference](https://docs.unity.com/en-us/unity-cli/unity-cli-reference) — so
-parse JSON and branch on exit codes rather than scraping human-readable output.

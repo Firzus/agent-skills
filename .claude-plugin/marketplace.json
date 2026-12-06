@@ -49,7 +49,7 @@
     {
       "name": "game",
       "source": "./",
-      "description": "Unity development skills \u2014 engine defaults, UI, Editor tools, rendering, multiplayer, Editor automation, and agent play.",
+      "description": "Unity development skills \u2014 engine defaults, UI, Editor tools, rendering, multiplayer, performance review, Editor automation, and agent play.",
       "skills": [
         "./skills/game/unity/unity-cli",
         "./skills/game/unity/unity-core",

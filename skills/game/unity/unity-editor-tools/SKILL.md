@@ -4,7 +4,8 @@ description: >-
   Use when building a custom Unity Editor window, inspector, or authoring tool
   for project data (ability definitions, dialogue graphs, combo trees), a
   polymorphic list with [SerializeReference], a node graph, or Editor icons,
-  or when the user mentions custom inspectors, IMGUI, or Odin.
+  or when the user mentions custom inspectors, IMGUI, or Odin. For runtime game
+  UI use unity-ui.
 ---
 
 # Editor tools: authoring UI for the gaps you fill yourself
@@ -63,7 +64,9 @@ The Editor resolves this path only with its extension; without it, it logs
 "Font not found".
 
 Check the mockup's CSS against
-[From a CSS mockup to USS](../unity-ui/SKILL.md#from-a-css-mockup-to-uss) before matching it.
+[From a CSS mockup to USS](../unity-ui/SKILL.md#from-a-css-mockup-to-uss) before matching it,
+and compare captures as [unity-cli](../unity-cli/capture.md)
+describes: screen scaling changes their size.
 
 ## Dropdown menus
 
@@ -90,7 +93,7 @@ the "Add Instruction…" pattern. Without it, a list holds one type.
 class name — inside the asset. Renaming a type, changing its namespace, or
 moving it between assemblies breaks every asset referencing it.
 
-- Apply `[MovedFrom]` **before** the refactor that renames or moves a type. Applied afterwards, the assets are already broken.
+- Add `[MovedFrom]` in the same change that renames or moves a type, before Unity opens or resaves the affected assets: until then, they read as missing types.
 - The attribute is an obligation on the author who renames, not a state every type maintains. A type that never lived at another address has nothing to redirect: absence of `[MovedFrom]` is the normal case, and adding one that names an address the type never had is a false claim in the asset format.
 - Reviewing it means checking a condition, not a presence. Ask whether *this change* renames or moves the type, and whether the declared former address really existed — `git log` on the type and its asmdef answers both. A count of how many neighbouring types carry the attribute answers neither; copy-paste spreads it just as fast as intent.
 - Audit with `SerializationUtility.HasManagedReferencesWithMissingTypes`.
@@ -115,7 +118,7 @@ assets it does not need:
 | --- | --- |
 | Generic UI — play, warning, settings, folder | Built-in Editor icons |
 | Domain state — hitbox open, i-frame, cancel window | `painter2D` |
-| Artwork a path cannot express | An imported PNG sprite |
+| Artwork a path cannot express | An SVG file (a core module, no package needed), or a PNG sprite for raster art |
 
 Built-in icons come from `EditorGUIUtility.IconContent("name")` in C#, or a
 USS `background-image`. They already follow the Light and Dark skins through
@@ -133,7 +136,7 @@ Separate the icon's shape from its colour, so one drawn shape covers many
 states through tinting rather than shipping a file per variant.
 
 For an imported PNG: Sprite (2D and UI), Single mode, Alpha Is Transparency on,
-Full Rect, mipmaps off, square at 64, 128, or 256. SVG is a core module, so vector files are an option without adding a package dependency.
+Full Rect, mipmaps off, square at 64, 128, or 256.
 
 `[Icon("path")]` on a `MonoBehaviour` or `ScriptableObject` sets the script's
 icon in the Project window and Inspector, which is what gives authored assets a
@@ -159,9 +162,19 @@ nothing about `VisualElement` or Graph Toolkit, compiled from the graph by the
 project's own step. The runtime then depends on the model alone, and the
 authoring view can change without a data migration.
 
+## Asset searches
+
+`AssetDatabase.FindAssets("t:X")` has a fixed cost that limiting it to a folder
+does not reduce: about 40 ms per call in one large project. Keep it out of
+per-item loops, repaints, and per-test setup.
+
+- When a file extension identifies the assets, search with `glob:"*.ext"`, about 1 ms in the same project. It also matches folders, so filter those out with `AssetDatabase.IsValidFolder`.
+- Merge searches for several types into one: `t:` terms in one filter combine with OR.
+
 ## Editor code placement
 
-Editor code lives under `Editor/` folders or Editor asmdefs, and the runtime
+Editor code lives in an Editor asmdef; a bare `Editor/` folder is enough only in
+a project without asmdefs. The runtime
 types it edits stay in runtime assemblies — see
 [project-structure.md](../unity-core/project-structure.md). A tool meant to be reused ships
 as a UPM package with that split already in place.

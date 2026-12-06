@@ -6,9 +6,9 @@ All dynamic runtime loading goes through Addressables, with `AssetReference`
 fields in place of string addresses so renames survive and the Editor can
 validate the link.
 
-- Await a load through `ToAwaitable(destroyCancellationToken)`: cancelling the token releases the handle, so a load scoped to its component needs no manual release.
+- Await a load through `ToAwaitable(destroyCancellationToken)`: cancelling the token releases the handle, during the load or after it, so a load scoped to its component needs no manual release.
 - Release every other handle you load (`Addressables.Release`). Reference counting only frees memory when loads and releases pair up.
-- Decide each load's lifetime at the call site: the session, the scene, a screen or dialog, or a period the game defines such as a battle. Route loads through one project loader that takes that lifetime and releases everything registered to it when the lifetime ends; destroying a GameObject releases nothing it loaded. A load that completes after its lifetime ended is released on completion. [Chapter](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/inada-taketo-2.html)
+- Decide each load's lifetime at the call site: the session, the scene, a screen or dialog, or a period the game defines such as a battle. Route loads through one project loader that takes that lifetime and releases everything registered to it when the lifetime ends; destroying a GameObject releases nothing it loaded without such a token. A load that completes after its lifetime ended is released on completion. [Chapter](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/inada-taketo-2.html)
 - Check releases with Memory Profiler snapshots before and after the same transition, repeated several times on a player build: assets or handles that keep growing are the leak. An asset that stays is not one by itself; read its referrers first.
 
 Build every group with the **Content Directory** schema

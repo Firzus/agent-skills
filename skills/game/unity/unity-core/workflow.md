@@ -34,11 +34,10 @@ ducking, exposed parameters — covers most game mixing.
 
 - Git with **Git LFS** tracking textures, models, audio, and video; commit `.meta` files.
 - Set Visible Meta Files and Force Text serialization, and configure UnityYAMLMerge for scenes and prefabs.
-- Use the standard Unity `.gitignore`, excluding `Library/`, `Temp/`, `Logs/`, and `obj/`.
+- Commit `Assets/`, `Packages/`, and `ProjectSettings/`. Use the standard Unity `.gitignore` for what Unity regenerates: `Library/`, `Temp/`, `Logs/`, `obj/`, and `Build/`.
 - Commit an asset and its `.meta` together. The `.meta` alone carries the GUID every referencing scene and prefab stores, so shipping one without the other silently breaks references in every other clone.
 - Duplicate and delete assets inside the Editor. Copying an asset with its `.meta` creates a duplicate GUID that Unity resolves by regenerating one — that asset loses every inbound reference.
 - A line-based merge of a scene or prefab produces a file that parses but is structurally corrupt, and it fails at runtime rather than at merge time. That is what UnityYAMLMerge is for.
-- Commit `Assets/` and `ProjectSettings/`. `Library/`, `Temp/`, `obj/`, `Build/` and `Logs/` are regenerated.
 
 ## CI and builds
 
@@ -86,14 +85,20 @@ for behaviour that genuinely needs the player loop, physics, or scene lifecycle.
 - Declare `com.unity.test-framework` explicitly in the manifest rather than relying on another package to pull it in.
 - Keep production code in custom asmdefs. Test assemblies cannot reference `Assembly-CSharp`, which is the single most common reason a codebase "can't be tested".
 - Write `[Test]` unless the case must skip frames, which is what `[UnityTest]` is for.
+- Test logic without an `EditorWindow`, a panel, or an asset, and open the window only for behaviour that exists there. In one large suite a window test took about 700 ms against 15 ms for a logic test, so 7% of the tests took 42% of the time.
 - Write a fixture's assets once in `[OneTimeSetUp]` and import them in a single refresh: write the files, then import them between `AssetDatabase.StartAssetEditing()` and `StopAssetEditing()` (in a `finally`), and remove them with one `AssetDatabase.DeleteAssets` call. Each refresh scans the whole project, so in an edit-mode suite that creates assets, refreshes rather than assertions take most of the time, and imported third-party packages make every one slower.
+- Share one `PanelSettings` and one runtime panel per fixture where the tests' state allows. `ScriptableObject.CreateInstance<PanelSettings>()` runs a project-wide asset search each time, and each runtime panel adds Editor bookkeeping: together, on the order of 100 ms per test in a large project. The fixture's own searches follow [Asset searches](../unity-editor-tools/SKILL.md#asset-searches).
+- Compare images for equality with `AsReadOnlySpan()` and `SequenceEqual` on their `NativeArray` pixel data. An indexed loop over millions of pixels takes seconds in the Editor.
+- Restore in teardown the Editor state and engine settings a test changes, such as `EditorApplication.isPaused` or `Time.fixedDeltaTime`: they outlive the test, and an Editor left paused hangs the next PlayMode run in it.
 - In a `[UnityTest]` waiting on `EditorApplication.delayCall`, register a callback of your own and yield until it has run. A count of `yield return null` is no substitute: in a batch-mode Editor the test can resume hundreds of times before delayed calls run, so such a test passes or fails with the machine's speed.
-- The Test Framework runs tests one after another in a single Editor and ignores NUnit's `[Parallelizable]`. Running a suite in parallel takes one Editor per copy of the project, as [unity-cli](../unity-cli/SKILL.md#split-a-long-suite-across-editors) describes.
+- The Test Framework runs tests one after another in a single Editor and ignores NUnit's `[Parallelizable]`. Running a suite in parallel takes one Editor per copy of the project, as [unity-cli](../unity-cli/split-suite.md) describes.
 - Run tests headless in CI on every PR (`-runTests`, GameCI test-runner) and gate merges on them.
 - Automate UI Toolkit interaction tests with the **UI Test Framework** — clicks, keyboard, and scroll against UXML — which closes the coverage gap on presenters and views.
+- Convert pointer positions between panel points and pixels with the element's `scaledPixelsPerPoint`. Once an Editor window has been drawn, a game panel's points follow the display scale, so fixed positions pass or fail with the machine's display and the test order.
 - Keep play-mode tests deterministic with fixed seeds, controlled `Time.timeScale`, and scene fixtures, so CI results mean something.
 - Measure coverage with the **Code Coverage** package on critical assemblies rather than chasing a headline total; it covers the CoreCLR Editor and players and IL2CPP builds.
 - Guard performance-critical paths with **Performance Testing** (`Unity.PerformanceTesting`, a core package) in CI, and mark custom spans with `TestRunProfiler`.
-- Enforce **Roslyn analyzers** (Microsoft.Unity.Analyzers with `.editorconfig` severities) as build-breaking, to catch Unity footguns mechanically — allocations in `Update`, null-comparison on `UnityEngine.Object`. Keep the serialization analyzer build-breaking too (see [runtime.md](./runtime.md)).
+- Mark benchmarks `[Explicit]` so that ordinary runs skip them, and have the CI performance job select them by exact name, which still runs them.
+- Enforce **Roslyn analyzers** (Microsoft.Unity.Analyzers with `.editorconfig` severities) as build-breaking, to catch Unity footguns mechanically, such as null operators on `UnityEngine.Object` and allocating physics queries. Keep the serialization analyzer build-breaking too (see [runtime.md](./runtime.md)).
 - Run **Project Auditor** (Window → Analysis → Project Auditor) in review, and in CI through batch mode (`-batchmode -quit -executeMethod` calling `new ProjectAuditor().Audit()`), for performance, memory, and obsolete-API findings. Its rules ship in `com.unity.project-auditor-rules`.
 - Log through a leveled wrapper and strip verbose logs from release builds. A per-frame `Debug.Log` allocates a string and captures a stack trace even with the console closed.

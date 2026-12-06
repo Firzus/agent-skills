@@ -16,10 +16,6 @@ Networking is decided before gameplay code exists: the netcode stack, the
 authority model, and the client/server split shape prediction, state ownership,
 and the build pipeline. Retrofitting any of the three is a rewrite.
 
-For engine-agnostic replication theory and drop-in co-op session design, use the
-`coop-session` skill. For server-authoritative persistence, use
-`save-persistence` and `inventory-equipment`.
-
 ## The stack
 
 | Concern | Package |
@@ -130,7 +126,7 @@ hosts with separate client and server worlds, which GhostObjects don't support.
 Add the define to every build that hosts a session until the SDK drops this
 condition.
 
-- Matchmaker supports CEL OR-operator pools and filters, config history with diffs, dashboard log access, and third-party hosting hooks.
+- Express alternatives with the OR operator of the Matchmaker's filter expressions rather than with one pool per case.
 - Cloud Code has an experimental stateful mode with a local server for per-player and per-session state, which prototypes persistence before dedicated servers exist.
 - Build session UI on **Unity Building Blocks**.
 - Host dedicated servers with a third-party provider, connected through the Matchmaker's hosting hooks.
@@ -161,25 +157,21 @@ installs or standalone builds. Its capabilities live largely in the Play Mode
 Framework and the engine's Multiplayer modules. Each developer's local player
 run mode is stored per developer, not in the shared scenario asset.
 
-Activate a virtual player with its checkbox in the Multiplayer Play Mode
-window, or ask the user to tick it; never edit `Library/VP/SystemData.json`.
-A player's `Active` flag there records that its clone Editor is running, not
-a request to start one. Activation returns without launching anything while
-the flag reads `true`, and the Editor recomputes the flag at startup only for
-a player that already has a clone. A flag set by hand therefore stays `true`:
-the window shows the player unticked, and ticking it starts nothing.
+Start virtual players from a Play Mode scenario, through `unity command`:
+`editor.playmode create_scenario`, `editor.playmode set_active_scenario`,
+`editor.playmode add_player --type clone` (three clones at most), then
+`editor.playmode start_scenario`, which enters Play Mode itself: settle whose Editor it runs in as
+[unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for) describes.
+Clones launch asynchronously: poll `editor.playmode get_scenario_status` until
+each player is `reachable`, within a total time limit, then report the players
+still missing. Send a command to one with
+`unity command --instance <name>`. When the project's Pipeline lacks these
+commands, ask the user to tick the players in the Multiplayer Play Mode window.
 
-Trust the running instances, not the file:
-`unity command editor.playmode list_instances` lists each running clone
-(`role: clone`, its port and `vpId`), and `unity command --instance <name>`
-sends a command to one. When the file reads `Active: true` for a player that
-`list_instances` does not show, the user closes the Editor, sets that player's
-`Active` back to `false`, and reopens it; this repair is unverified.
-
-The scenario commands (`editor.playmode create_scenario`, `add_player --type
-clone`, `set_active_scenario`, `start_scenario`, `get_scenario_status`) may
-start clones without the window. This path is unverified: confirm each clone
-with `list_instances` before relying on it.
+Never edit `Library/VP/SystemData.json` to start a player. Its `Active` flag
+records that a clone Editor is running, and activation launches nothing while
+it reads `true`, so a flag set by hand leaves a player that ticking cannot
+start. Trust `editor.playmode list_instances`, which lists the running clones.
 
 With Unity Netcode, the **PlayMode Tools** window
 (`Window → Multiplayer → PlayMode Tools`) sets the role that entering Play mode

@@ -32,9 +32,8 @@ command discovery, and rules on whose Editor it is apply here.
   settings that sends all input to the game regardless of focus. Nothing is
   saved to the project, and the original settings come back at `finish` or
   when Play Mode exits. Meanwhile the user's own keystrokes in the Editor also
-  reach the game. The legacy Input Manager accepts no injected input: for such
-  a game, call its gameplay methods through `eval` and report that input itself
-  went untested.
+  reach the game. The legacy Input Manager accepts no injected input, so this
+  skill cannot play a game that uses only it.
 - **Read state as text, not pixels.** A compact JSON observation costs a
   fraction of a screenshot in tokens and latency. Capture the Game view only
   for a question the state cannot answer, such as whether something is drawn.
@@ -48,7 +47,7 @@ command discovery, and rules on whose Editor it is apply here.
   server, using the token in `Library/Pipeline/.unity-pipeline-port`: about
   0.16 s, against 0.9 s of process start for each `unity command`. Unity
   documents this connection but names only its own CLI as a client, so
-  `turn.py` falls back to `unity command eval` when the server refuses.
+  `turn.py` falls back to `unity command script eval` when the server refuses.
 - **A fast model plays, the session's model prepares.** Preparing needs
   judgment (whose Editor, which observation); playing needs many quick
   decisions. The [play model](#play-model) is the fastest configuration that
@@ -59,49 +58,54 @@ command discovery, and rules on whose Editor it is apply here.
 1. Settle which Editor to play in, as [unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for)
    describes. Entering Play Mode in the user's Editor needs their agreement:
    it interrupts what they are doing there.
-2. Check the prerequisites:
+2. Name the scene the session starts from. When it is not the open scene, open
+   it with `unity command scene open` once no open scene has unsaved changes.
+3. Check the prerequisites, before touching the game:
+   - the host can run the [play model](#play-model) with its exact settings;
    - `com.unity.pipeline` installed and the readiness `eval` passing;
    - Input System active: `activeInputHandler` is `1` or `2` in
      `ProjectSettings/ProjectSettings.asset`;
-   - Python 3 on PATH, for `scripts/turn.py`.
-3. Agree on the goal and a stop condition: what counts as success, and a turn
+   - Python 3 on PATH, for `scripts/turn.py`, and FFmpeg for a recorded
+     session.
+4. Agree on the goal and a stop condition: what counts as success, and a turn
    budget after which the agent stops and reports.
-4. Choose the observation, a C# expression evaluated after every turn:
+5. Choose the observation, a C# expression evaluated after every turn:
    - a method the game already exposes for this, when one exists;
    - otherwise an expression that reads only what the goal needs, for example
-     `UnityEngine.JsonUtility.ToJson(UnityEngine.Object.FindFirstObjectByType<MyGame.Player>())`.
+     `UnityEngine.Object.FindAnyObjectByType<MyGame.Player>().transform.position.ToString()`.
    Keep it under about 1 KB, with positions rounded and the units and rules
    the model needs to decide. A string starting with `{` or `[` is passed
    through as JSON; any other value is returned as a JSON string.
-5. Read the game's bindings (input actions asset or input code) to learn which
+6. Read the game's bindings (input actions asset or input code) to learn which
    keys do what. Input System key names: `W`, `Space`, `LeftArrow`, `Enter`.
-6. Write the skill adapter, a C# file of assignments run inside the driver
-   ([example](./benchmark/ruins_adapter.cs)):
+7. For a game where the player moves forward and turns with the mouse, write
+   the skill adapter, a C# file of assignments run inside the driver
+   ([example](./benchmark/ruins_adapter.cs)). For other control schemes, skip
+   it and play with controls turns.
 
    | Assign | Purpose |
    | --- | --- |
-   | `playerPosition`, `playerYaw` (degrees) | required: where the player is and faces |
-   | `locate(id)` | required: a target's position, `null` once it is gone; use the observation's ids |
-   | `pathTo(from, to)` | waypoints around walls, for example from `UnityEngine.AI.NavMesh.CalculatePath`; straight line by default |
-   | `health`, `hostiles`, `hostileAlert`, `lowHealth` | events: took damage, low health, enemy near |
-   | `forwardKey`, `jumpKey`, `attackControl`, `interactKey`, `lookDegreesPerUnit`, ranges | the game's controls; defaults fit WASD, Space, left click, E |
-
-   Skills need a game where the player moves forward and turns with the
-   mouse. For other control schemes, play with controls turns.
+   | `playerPosition = () => Vector3`, `playerYaw = () => float` (degrees) | required: where the player is and faces |
+   | `locate = id => Vector3?` | required: a target's position, `null` once it is gone; use the observation's ids |
+   | `pathTo = (from, to) => List<Vector3>` | waypoints around walls, for example from `UnityEngine.AI.NavMesh.CalculatePath`; straight line by default |
+   | `health = () => float`, `lowHealth` (35) | events `took damage` and `low health` |
+   | `hostiles = () => IEnumerable<string>` (target ids), `hostileAlert` (0) | event `enemy near`, within `hostileAlert` meters; 0 turns it off |
+   | `forwardKey` (`"W"`), `jumpKey` (`"Space"`), `attackControl` (`"mouse.left"`), `interactKey` (`"E"`) | the game's controls |
+   | `arriveDistance` (1.5), `interactRange` (1.8), `attackRange` (2), `attackEverySeconds` (0.65), `lookDegreesPerUnit` (0.2), `maxTurnPerFrame` (12) | `float` ranges in meters, attack cooldown, and mouse-look speed in degrees |
 
 **Done:** Editor agreed, prerequisites met, goal, budget, observation, key
-map, and adapter known.
+map, and adapter (when the game takes one) known.
 
-**Blocked:** the user declines Play Mode in their Editor, or the Pipeline or
-Python is missing: report what is missing and stop. A game on the legacy Input
-Manager is played through `eval` calls, as the principles describe.
+**Blocked:** the user declines Play Mode in their Editor, or the play
+model, the Pipeline, an active Input System, or Python is missing: report what
+is missing and stop.
 
 ## 2. Start a session
 
 ```bash
 unity command editor.playmode start --project-path <project>
 unity command editor status --project-path <project>   # playerLoopTicking: true
-python <skill>/scripts/turn.py install --project <project> --observe "<expression>" --adapter <adapter>.cs
+python <skill>/scripts/turn.py install --project <project> --observe "<expression>" [--adapter <adapter>.cs]
 ```
 
 `editor.playmode start` turns Run In Background on until Play Mode exits, so
@@ -109,11 +113,13 @@ the game keeps running while the Editor is unfocused. `install` pauses the
 game, sets a fixed frame time (`--fps 60` by default, so each frame advances
 the same game time; `--fps 0` keeps the game's own), and prints the first
 observation. Install again after each Play Mode start: the driver ends with
-Play Mode, and a new install replaces any earlier one.
+Play Mode, and a new install replaces any earlier one. From here on, whatever
+ends the session (goal, failure, or interruption), run [step 4](#4-finish):
+until then the Editor stays paused with its input settings swapped.
 
 When the user wants to watch the session, add `--record <folder>` to
 `install`, with a folder outside the project and a fixed frame rate (not
-`--fps 0`), and add `--log <file>` to the turn command given to the play model.
+`--fps 0`).
 Every played frame of the main camera is then saved there, at about 17 ms per
 frame, and [step 4](#4-finish) turns the frames into a video. Overlay UI drawn on the
 screen rather than by a camera is not in these frames.
@@ -131,14 +137,20 @@ screen rather than by a camera is not in these frames.
 This table is the only place that names the play model: when a benchmark
 finds a faster configuration that still wins every run, change it here.
 
-Hand this section to a subagent on the play model, with exactly these
+Hand [Turns](#turns) to a subagent on the play model, with exactly these
 settings. Give it the goal, the turn budget, the exact turn command with
-`--project`, the key map, and what the observation fields mean. Allow it only
-the turn command: no file edit, no other Unity command, no subagent. Ask for
-the outcome, turns, and failures in one line. When the host cannot run that
-model with these settings, stop and report it rather than play on another
-model. To compare
-models on a new release, follow [benchmark.md](./benchmark.md).
+`--project` and `--log <file>` (outside the project), the key map, what the
+observation fields mean, and the target ids, or that no adapter is installed and
+it plays with controls turns only. Allow it only the turn command: no file edit,
+no other Unity command, no subagent. Ask for the outcome, turns, and failures in
+one line. When the host cannot run that model with these settings, stop and
+report it; play on another model only if the user then asks for it.
+
+When the subagent returns `stalled`, check
+`editor status` and the Console; when it returns a C# exception, fix the
+observation or the adapter and run `install` again.
+
+To compare models on a new release, follow [benchmark.md](./benchmark.md).
 
 ### Turns
 
@@ -150,19 +162,20 @@ python <skill>/scripts/turn.py --project <project> '<skill> <target id>' [max fr
 
 | Skill | Does | Ends with |
 | --- | --- | --- |
-| `goto` | walks to the target, around walls through the adapter's path | `arrived`, `blocked`, `enemy near` |
+| `goto` | walks to the target, around walls through the adapter's path | `arrived`, `enemy near` |
 | `face` | turns toward the target | `facing` |
 | `attack` | closes in, faces, attacks at the game's cooldown | `target defeated`, `low health` |
 | `interact` | walks within range, faces, presses interact once | `interacted with` |
 | `jump_onto` | walks close, then jumps forward onto the target | `jumped toward` |
-| `wait` | waits `max frames` frames | `waited` |
+| `wait` | `'wait' 30` waits 30 frames; without an adapter, use the controls turn `'-' 30` | `waited` |
 
-Every skill except `attack` also ends on `took damage`, and any skill on
-`target gone`, on `timeout` when it reaches `max frames` (600 by default), or
+Every skill except `attack` also ends on `took damage`, every skill that walks
+on `blocked`, and any skill on `target gone` (`unknown or gone target` when it
+was missing from the start), on `timeout` when it reaches `max frames` (600 by default), or
 on `stalled` when no frame advanced for 20 s. The reply is
 `{"event": ..., "frames": n, "frame": n, "obs": ...}`. After `blocked` or an
 unexpected event, read the observation and choose again, with a controls turn
-if needed; after `stalled`, check `editor status` and the Console first.
+if needed.
 
 A controls turn, for what no skill covers:
 
@@ -188,13 +201,12 @@ python <skill>/scripts/turn.py --project <project> '<controls>' <frames>
   twice in a row attacks twice, and a held movement key loses one frame. Such
   a turn lasts at least 2 frames.
 - The reply is `{"frame": n, "obs": ...}`. `"stalled": true` means no frame
-  advanced for 20 s: check `editor status` and the Console before continuing.
+  advanced for 20 s.
 - Choose `<frames>`: a few near danger or for a precise movement, 30 to 60 to
   travel.
 
 Stop at the goal, at the turn budget, or after several turns without progress.
-A C# exception in the observation stops the turn with an error: fix the
-expression and run `install` again.
+Also stop on `stalled` or a C# exception, and return the message as is.
 
 **Done:** goal reached, or budget or stall reached with the last observation.
 
@@ -202,8 +214,11 @@ expression and run `install` again.
 
 1. Run `turn.py finish --project <project>`: it releases held input and
    restores the project's input settings, leaving the game paused.
-2. Stop Play Mode with `unity command editor.playmode stop`, unless the user
-   wants to look at the final state: Play Mode changes are discarded on exit.
+2. Stop Play Mode with `unity command editor.playmode stop --project-path
+   <project>`, unless the user wants to look at the final state: Play Mode
+   changes are discarded on exit. Then close an Editor opened for this session
+   as [unity-cli](../unity-cli/iteration.md#an-editor-opened-for-the-agent)
+   describes.
 3. For a recorded session, build the video with FFmpeg:
 
    ```bash
@@ -219,6 +234,7 @@ expression and run `install` again.
    (`ffmpeg -v error -xerror -i <out>.mp4 -f null -`) and look at frames from
    its start, its key actions, and its end; the `video-report` skill, when
    installed, details that review.
-4. Report the outcome, turns, game time, failures (deaths, resets), and
-   wall-clock time; name any input that went through `eval` instead of the
-   Input System.
+4. Report the outcome, turns, failures (deaths, resets), wall-clock time (from
+   the log's first `start` to its last `end`), and game time: the `frame` of the
+   last reply minus the one `install` printed, divided by the install `--fps`.
+   With `--fps 0` or a second `install`, leave game time out.

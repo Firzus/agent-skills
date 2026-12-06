@@ -6,7 +6,8 @@ description: >-
   lighting, light baking, Adaptive Probe Volumes, Surface Cache GI, shadow
   depth bias, the GPU Resident Drawer, occlusion culling, shaders, shader
   warmup, or per-device quality tiers, or investigating GPU rendering
-  performance.
+  performance. For a performance review of a diff or folder use
+  unity-performance.
 ---
 
 # Rendering: pipeline, lighting, GPU-driven drawing
@@ -17,6 +18,9 @@ stack and review pass apply here.
 URP is Unity's render pipeline, on every target from mobile to high-end PC.
 Unity's rendering work lands there: Surface Cache GI, Screen Space
 Reflections, GTAO, and URP's lighting additions.
+
+Everything below is for URP. In an existing HDRP or Built-In project, keep its
+pipeline and work from that pipeline's documentation.
 
 Set the pipeline at project start. Pipelines are not interchangeable
 mid-project: materials, shaders, lighting setup, and custom passes are all
@@ -72,10 +76,10 @@ day/night cycles. It is public from URP 17.7 (Unity 6.7).
 
 - Set Project Settings → Graphics → **Default Mesh Buffer Target → Raw**, and turn **Static Batching** off in Player Settings for every target that uses SCGI. With either one wrong, the Editor logs an error and the feature does not run: the scene falls back to its baked and ambient lighting, only the ambient probe once the bake is off. A player build checks neither.
 - Add the **Surface Cache Global Illumination** renderer feature to the URP Renderer. It runs with its defaults even without a Volume override; add the **Surface Cache Global Illumination** override only to tune it.
-- SCGI replaces baked global illumination instead of adding to it, so a bake is wasted on every tier that runs it. When every tier runs SCGI, give its scenes a Lighting Settings asset with Baked Global Illumination and Realtime Global Illumination (Enlighten) off, and clear its previous bake (Clear Baked Data in the Lighting window): a light whose contribution a bake stored adds no SCGI bounce. A scene that also ships to a tier without SCGI keeps its bake for that tier, but the Mixed and Baked lights that bake stores add no SCGI bounce ([surface-cache-gi.md](./surface-cache-gi.md#control-what-contributes)): give the SCGI tier its own Realtime lights, and enable only the current tier's set when the scene loads.
+- SCGI replaces baked global illumination instead of adding to it, so a bake is wasted on every tier that runs it. When every tier runs SCGI, give its scenes a Lighting Settings asset with Baked Global Illumination and Realtime Global Illumination (Enlighten) off, and clear its previous bake (Clear Baked Data in the Lighting window): a light whose contribution a bake stored adds no SCGI bounce. When a scene also ships to a tier without SCGI, follow [Mix SCGI with baked lighting](./surface-cache-gi.md#mix-scgi-with-baked-lighting).
 - SCGI covers **diffuse indirect only**. Pair it with Reflection Probes or SSR for specular, or the scene reads flat.
 - SCGI uses hardware ray tracing where Unity supports it and a compute path elsewhere. Metal and Vulkan run the compute path, and Unity has not committed to a mobile minimum spec: measure on the weakest target device. A build fails when a renderer it includes uses SCGI on a target that does not support it, but the check covers only the active build target: switch to the target before a scripted build.
-- Keep baked lighting on scenes that do not change: baking wins on quality and cost where nothing moves. Render those scenes through a renderer without the SCGI feature (the camera's Renderer setting, an index into the active URP asset's Renderer List: keep that renderer at the same index in every tier's asset, since the index takes whatever renderer an asset lists there, and its default renderer when it lists none), since SCGI replaces the bake wherever it runs.
+- Keep baked lighting on scenes that do not change: baking wins on quality and cost where nothing moves. Render those scenes through a renderer without the SCGI feature, since SCGI replaces the bake wherever it runs; [Mix SCGI with baked lighting](./surface-cache-gi.md#mix-scgi-with-baked-lighting) gives the setup.
 - Measure temporal noise, light-response latency, artifacts, and memory on target hardware before committing a production scene to it.
 
 Before tuning SCGI, tiering it, or authoring meshes, materials, and shaders
@@ -138,6 +142,7 @@ Warm up with **`GraphicsStateCollection`** (`UnityEngine.Rendering`).
 - End the loop when the requested count reaches `totalGraphicsStateCount`, not on `isWarmedUp`, which a warmup error can leave false forever.
 - Read the warmup log: `variant not found` means stripping removed the variant; a platform, graphics API, or Quality Level mismatch warning means the collection was traced elsewhere, and only a retrace on the target fixes it.
 - On iOS, keep shared shaders under a single Content Directory Catalog Id. A shader built into separately built content loads as several instances, and the warmup covers only the one the collection names; that was measured outside Content Directories, so confirm it in the Profiler (next item) before restructuring catalogs.
+- On Metal, warmup missed shaders drawn inside a merged native pass (framebuffer fetch, the URP Deferred G-buffer and lighting passes); whether Unity 7 fixes it is unknown. When the Profiler still shows them compiling, draw them once during loading.
 - Hitches that persist show in the Profiler as `Shader.CreateGPUProgram` on the main thread, or as `GpuProgramMetal.GetCachedPipeline` (iOS) and `CreateGraphicsPipelineImpl` (Android) on the render thread.
 
 ## Device tiers
@@ -155,7 +160,6 @@ wastes the high end. [Chapter](https://cyberagentgameentertainment.github.io/Uni
 
 - **Mesh LOD** generates LODs at import into a single mesh: less memory than external LOD tools, and compatible with Entities Graphics. Particle Systems, VFX Graph, and static batching always draw LOD0.
 - **On-tile post-processing** with Tile-Only Mode runs colour grading, tonemapping, vignette, dithering, and film grain in one GPU-tile pass with no system-memory readback, on the forward and deferred renderers. It requires URP's integrated post-processing disabled. Large bandwidth and thermal wins on Vulkan and Metal.
-- Upscale through URP's **Upscaler Priority List** when rendering below native resolution: DLSS on NVIDIA GPUs, FSR on AMD GPUs, and **STP** (Spatial-Temporal Post-Processing) everywhere else and as the fallback. Unity announced DLSS 4.5 and FSR for URP, but the Editor exposes only STP and FSR1: ship STP until a release lists the others, and do not unlock them through hidden scripting defines.
+- Upscale with **STP** (Spatial-Temporal Post-Processing) when rendering below native resolution. Unity announced DLSS 4.5 and FSR for URP, but the Editor exposes only STP and FSR1, so do not unlock the others through hidden scripting defines. Once a release lists them, order URP's **Upscaler Priority List** as DLSS for NVIDIA GPUs, FSR for AMD GPUs, then STP as the fallback.
 - **WebGPU** unlocks GRD, GPU occlusion culling, STP, VFX Graph, APV, and compute skinning on the Web. Choose it when a Web build needs those: disable Auto Graphics API and order WebGPU above WebGL2, which stays the default; the page must be served over HTTPS.
 - **DirectStorage** (Windows) cuts load times for textures, meshes, and ECS data on NVMe. The Windows `AsyncReadManager` rewrite extends that to custom reads.
-- Target **ASTC** on mobile and **BC** on desktop.

@@ -12,7 +12,6 @@
 - Asmdef references are non-transitive: an assembly sees only what its own list names, never what its dependencies pull in. Name every dependency directly — the missing-type compile error after a refactor is usually this.
 - Reference assemblies by GUID (`Use GUIDs` in the inspector), so renaming an assembly breaks nothing.
 - Dependencies point one way: features depend on shared foundations, never on each other, never back upward.
-- Put an asmdef (or `.asmref`) inside every `Editor/` folder that sits under a runtime asmdef. An asmdef in a parent folder overrides the `Editor/` special-folder rule, so without one those scripts compile into the runtime assembly and break player builds.
 - Use an `.asmref` (assembly definition reference asset) to compile scripts from a distant folder into an existing assembly, keeping the folder where it belongs.
 - Set `noEngineReferences: true` on domain logic to make an assembly pure C#, with the compiler forbidding any `UnityEngine` access. It is the cleanest way to keep that logic testable outside the Editor. Keep such an assembly free of static state, as [runtime.md](./runtime.md#static-state) explains.
 - Set `autoReferenced: false` to stop leftover code in `Assembly-CSharp` from reaching into a module without declaring it.
@@ -38,7 +37,7 @@ decouple systems without singletons. They are assets: see
 - Await each `Awaitable` instance once. Instances return to a pool after awaiting, so a stored one is a use-after-free.
 - Dispose every `CancellationTokenSource` you create: `using var` for one scoped to a method, including every `CreateLinkedTokenSource` result; for one held in a field, dispose the old instance before replacing it and dispose the last in `OnDestroy`. A linked source registers itself on each source token, so an undisposed one keeps short-lived objects reachable from a long-lived token. Dispose the `CancellationTokenRegistration` that `token.Register` returns the same way. [Chapter](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/inada-taketo-1.html)
 - Adopt **UniTask** where you need `WhenAll`/`WhenAny`, PlayerLoopTiming control, async LINQ, or leak tracking. It is the one supported step off this row.
-- Keep coroutines for trivial fire-and-forget sequencing. Raw .NET `Task` continues on the thread pool with no PlayerLoop awareness, which is why engine work stays on `Awaitable`.
+- Keep coroutines for trivial fire-and-forget sequencing. Raw .NET `Task` allocates on each suspended call and knows nothing of the PlayerLoop: awaited on the main thread it resumes there, but `Task.Delay` ignores `Time.timeScale` and leaving Play Mode does not stop it.
 
 ## Jobs, Burst, ECS
 
@@ -61,6 +60,7 @@ problem.
 
 - Compare captures with **Profile Analyzer**; chase memory with **Memory Profiler** snapshots.
 - For rendering-side instrumentation — Render Graph Viewer, Rendering Statistics — see the [unity-rendering](../unity-rendering/SKILL.md) skill.
+- To match a symptom to its likely causes, see [diagnosis.md](../unity-performance/references/diagnosis.md); for measuring on a device, see [performance.md](./performance.md).
 
 ## Allocations
 

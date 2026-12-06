@@ -30,7 +30,8 @@ pool, and fix any leak Unity reports through its assembly load context leak
 report.
 
 The bar: entering Play Mode a second time behaves exactly like the first. Run it
-twice and compare; a discrepancy is un-reset static state, every time.
+twice and compare; for a discrepancy, look first for static state that was not
+reset.
 
 ## Code that behaves differently on CoreCLR
 

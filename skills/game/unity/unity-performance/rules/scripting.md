@@ -41,7 +41,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `\b(public|protected|internal)\s+override\s`
+- Check: MANUAL
 - Reason: A virtual call on a sealed type, or on a `sealed override`, can compile to a direct call. IL2CPP and the CoreCLR JIT already devirtualize some calls on their own, so the gain is small and only shows on hot calls.
 - Fix: Seal the class when nothing derives from it, or mark the member `sealed override`.
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
@@ -162,18 +162,18 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `^\s*(?:(?:public|internal|private|protected|unsafe|partial)\s+)*struct\s+\w+`
+- Check: MANUAL
 - Reason: A struct copies on every assignment and by-value pass, which adds up past 16 bytes. Passing a non-readonly struct with `in` makes the compiler insert defensive copies.
 - Fix: Declare value types `readonly struct` where possible, and pass large ones by `in` or `ref`.
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
 
-### US01 Empty or unneeded Unity message
+### US01 Empty Unity message
 - Level: Warning
 - Scope: any
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `\bvoid\s+(Update|LateUpdate|FixedUpdate|OnGUI)\s*\(\s*\)`
+- Check: `\bvoid\s+(Update|LateUpdate|FixedUpdate)\s*\(\s*\)\s*\{(?:\s|//[^\n]*)*\}`
 - Reason: Unity calls each message from native code on every instance every frame, even when the body is empty.
 - Fix: Delete messages with an empty or template body.
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
@@ -184,7 +184,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `\b(Try)?GetComponents?(InChildren|InParent)?\s*(<|\(\s*typeof)`
+- Check: `\b(Try)?GetComponents?(InChildren|InParent)?\s*(<|\(\s*(typeof|out\b))`
 - Reason: Each call crosses into native code and searches the GameObject's component list by type; the plural forms also allocate an array.
 - Fix: Cache the reference in `Awake` or a serialized field. See [architecture.md](../../unity-core/architecture.md#allocations).
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
@@ -240,7 +240,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - Files: *.cs
 - Code: runtime
 - Check: `\bStartCoroutine\(|\byield\s+return\s+new\s+Wait`
-- Reason: `StartCoroutine` allocates the iterator and a `Coroutine` object, and each `yield return new WaitForSeconds` allocates again. `Awaitable` instances are pooled.
+- Reason: `StartCoroutine` allocates the iterator and a `Coroutine` object, and each `yield return new WaitForSeconds` allocates again. `Awaitable` instances are pooled. A trivial fire-and-forget sequence that starts rarely is the accepted exception.
 - Fix: Write the sequence as an `async Awaitable` method with `Awaitable.WaitForSecondsAsync` or `NextFrameAsync` and `destroyCancellationToken`. See [architecture.md](../../unity-core/architecture.md#async).
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
 

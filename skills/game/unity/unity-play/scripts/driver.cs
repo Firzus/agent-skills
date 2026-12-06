@@ -27,11 +27,6 @@ System.Func<string> observe = () =>
     if (value is string && (trimmed.StartsWith("{") || trimmed.StartsWith("["))) return text;
     return jsonString(text);
 };
-// The first install of a session keeps the game's own frame time for `finish` to restore.
-if (domain.GetData("unity-play.frameTime") == null) domain.SetData("unity-play.frameTime", UnityEngine.Time.captureDeltaTime);
-var fps = FRAMES_PER_SECOND;
-if (fps > 0) UnityEngine.Time.captureDeltaTime = 1f / fps;
-
 // With a record folder, every played frame of the main camera is saved as <frame>.jpg for
 // video.py. Rendering into a texture works while the Editor is in the background, and the
 // pauses between turns produce no frames, so the video runs in game time.
@@ -59,30 +54,6 @@ System.Action captureFrame = () =>
     System.IO.File.WriteAllBytes(System.IO.Path.Combine(recordFolder, UnityEngine.Time.frameCount.ToString("D7") + ".jpg"),
         UnityEngine.ImageConversion.EncodeToJPG(recordPixels, 85));
 };
-
-// By default the keyboard reaches the game only while the Game view has focus, and the Input
-// System disables devices when the Editor loses OS focus. The session swaps in an in-memory copy
-// of the settings that lifts both: a copy has no asset path, so nothing is saved to the project.
-// Replacing temporary (HideAndDontSave) settings destroys them, so `finish` restores the asset
-// by path, or a copy taken before the swap.
-if (domain.GetData("unity-play.settings") == null)
-{
-    var original = UnityEngine.InputSystem.InputSystem.settings;
-    var path = UnityEditor.AssetDatabase.GetAssetPath(original);
-    object restore = path;
-    if (string.IsNullOrEmpty(path))
-    {
-        var backup = UnityEngine.Object.Instantiate(original);
-        backup.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
-        restore = backup;
-    }
-    var session = UnityEngine.Object.Instantiate(original);
-    session.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
-    session.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-    session.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
-    UnityEngine.InputSystem.InputSystem.settings = session;
-    domain.SetData("unity-play.settings", restore);
-}
 
 System.Func<string, UnityEngine.InputSystem.Controls.ButtonControl> resolve = name =>
 {
@@ -211,7 +182,7 @@ System.Func<float> health = null;
 System.Func<System.Collections.Generic.IEnumerable<string>> hostiles = null;
 float lookDegreesPerUnit = 0.2f, maxTurnPerFrame = 12f, arriveDistance = 1.5f, interactRange = 1.8f;
 float attackRange = 2f, attackEverySeconds = 0.65f, lowHealth = 35f, hostileAlert = 0f;
-string forwardKey = "W", sprintKey = "LeftShift", jumpKey = "Space", attackControl = "mouse.left", interactKey = "E";
+string forwardKey = "W", jumpKey = "Space", attackControl = "mouse.left", interactKey = "E";
 ADAPTER_CODE
 
 // One event per device per frame, as `send` requires: the whole wanted button set plus the
@@ -286,7 +257,13 @@ System.Func<string, string, int, System.Threading.Tasks.Task<string>> skill = as
             var wanted = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             var look = 0f;
             var hp = health != null ? health() : 0f;
-            if (verb == "wait") { applyFrame(wanted, 0f); continue; }
+            var damage = health != null && verb != "attack" && hp < startHealth ? "took damage (" + startHealth + " -> " + hp + ")" : null;
+            if (verb == "wait")
+            {
+                if (damage != null) { result = damage; break; }
+                applyFrame(wanted, 0f);
+                continue;
+            }
 
             var targetPos = locate(target);
             if (targetPos == null)
@@ -294,7 +271,7 @@ System.Func<string, string, int, System.Threading.Tasks.Task<string>> skill = as
                 result = verb == "attack" ? "target defeated" : verb == "interact" && phase >= 2 ? "interacted with " + target + ", which is now gone" : "target gone";
                 break;
             }
-            if (health != null && verb != "attack" && hp < startHealth) { result = "took damage (" + startHealth + " -> " + hp + ")"; break; }
+            if (damage != null) { result = damage; break; }
             if (health != null && verb == "attack" && hp < lowHealth) { result = "low health (" + hp + ")"; break; }
             if (hostiles != null && hostileAlert > 0f && verb == "goto")
                 foreach (var h in hostiles())
@@ -364,7 +341,6 @@ System.Func<string, string, int, System.Threading.Tasks.Task<string>> skill = as
     }
     return "{\"event\":" + jsonString(result) + ",\"frames\":" + (UnityEngine.Time.frameCount - start) + ",\"frame\":" + UnityEngine.Time.frameCount + ",\"obs\":" + observe() + "}";
 };
-domain.SetData("unity-play.skill", skill);
 
 // Releases held controls and restores the project's input settings; the game stays paused.
 // Also runs when Play Mode exits, so the settings come back even if `finish` is never called.
@@ -407,10 +383,42 @@ finish = () =>
     }
     return "{\"finished\":true,\"frame\":" + UnityEngine.Time.frameCount + "}";
 };
+// Registered before the frame time and input settings change, and after the adapter ran: an
+// adapter that throws leaves the session untouched, and a later failure can still be undone.
 UnityEditor.EditorApplication.playModeStateChanged += onPlayModeChanged;
-
 domain.SetData("unity-play.turn", turn);
+domain.SetData("unity-play.skill", skill);
 domain.SetData("unity-play.finish", finish);
+
+// The first install of a session keeps the game's own frame time for `finish` to restore.
+if (domain.GetData("unity-play.frameTime") == null) domain.SetData("unity-play.frameTime", UnityEngine.Time.captureDeltaTime);
+var fps = FRAMES_PER_SECOND;
+if (fps > 0) UnityEngine.Time.captureDeltaTime = 1f / fps;
+
+// By default the keyboard reaches the game only while the Game view has focus, and the Input
+// System disables devices when the Editor loses OS focus. The session swaps in an in-memory copy
+// of the settings that lifts both: a copy has no asset path, so nothing is saved to the project.
+// Replacing temporary (HideAndDontSave) settings destroys them, so `finish` restores the asset
+// by path, or a copy taken before the swap.
+if (domain.GetData("unity-play.settings") == null)
+{
+    var original = UnityEngine.InputSystem.InputSystem.settings;
+    var path = UnityEditor.AssetDatabase.GetAssetPath(original);
+    object restore = path;
+    if (string.IsNullOrEmpty(path))
+    {
+        var backup = UnityEngine.Object.Instantiate(original);
+        backup.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
+        restore = backup;
+    }
+    var session = UnityEngine.Object.Instantiate(original);
+    session.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
+    session.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+    session.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+    UnityEngine.InputSystem.InputSystem.settings = session;
+    domain.SetData("unity-play.settings", restore);
+}
+
 UnityEditor.EditorApplication.isPaused = true;
 captureFrame();
 return "{\"installed\":true,\"frame\":" + UnityEngine.Time.frameCount + ",\"frameTime\":" + UnityEngine.Time.captureDeltaTime.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"obs\":" + observe() + "}";

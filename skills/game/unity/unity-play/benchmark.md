@@ -24,8 +24,8 @@ with no thinking time (34 turns, 23 s of game time).
 
 Use a disposable project, never the user's game:
 
-1. Create one with `unity projects create` and `--with-pipeline`, from a
-   template that includes the Input System, such as
+1. Create one as [unity-cli](../unity-cli/SKILL.md#run-unity-headless) describes,
+   with `--no-cloud`, then run `unity pipeline install` in it. Use a template that includes the Input System, such as
    `com.unity.template.urp-blank`.
 2. Copy the fixtures under its `Assets/`, and copy its sample scene as
    `DodgeBench.unity` and `RuinsBench.unity`.
@@ -36,19 +36,24 @@ Use a disposable project, never the user's game:
 
 ## Protocol
 
-Before each run, with `<Game>` being `DodgeGame` or `RuinsGame`:
+Before each run, with `<Game>` being `DodgeGame` or `RuinsGame` and
+`<skill>` this skill's folder:
 
 ```bash
 unity command editor.playmode stop --project-path <fixture>
 unity command editor.playmode start --project-path <fixture>
-python scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>.Instance.Observe()" --fps 50 --record <frames>/<run> [--adapter benchmark/ruins_adapter.cs]
+unity command editor status --project-path <fixture>   # playerLoopTicking: true
+python <skill>/scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>.Instance.Observe()" --fps 50 --record <frames>/<run> [--adapter <skill>/benchmark/ruins_adapter.cs]
 unity command eval --project-path <fixture> --code "PlayFixture.<Game>.Instance.Restart(); return 0;"
 ```
+
+`Restart()` comes last, once `install` has paused the game, so every run starts
+from the same state.
 
 Then delegate one run to the configuration under test, one run at a time:
 runs share the Editor. Give every configuration the same brief, effort, and
 turn budget, and alternate their order across runs. The brief points the model
-to section 3 of [SKILL.md](./SKILL.md#3-play). It gives the turn command with
+to [Turns](./SKILL.md#turns) in SKILL.md. It gives the turn command with
 `--project <fixture> --log <logs>/<run>.jsonl`, forbids any other command, file
 edit, or subagent, and asks for one line back: won or not, turns, deaths.
 
@@ -58,8 +63,8 @@ option is `serviceTier`: `priority` (speed) or `default`.
 
 Afterwards:
 
-- `python benchmark/stats.py <logs>` prints one line per run (fields below);
-- `python scripts/video.py <frames>/<run> <run>.mp4 --log <logs>/<run>.jsonl --fps 50 --title "<configuration>"`
+- `python <skill>/benchmark/stats.py <logs>` prints one line per run (fields below);
+- `python <skill>/scripts/video.py <frames>/<run> <run>.mp4 --log <logs>/<run>.jsonl --fps 50 --title "<configuration>"`
   films the run in game time, with each turn's controls burned in.
 
 | Field | Meaning |

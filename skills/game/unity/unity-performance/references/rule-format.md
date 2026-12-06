@@ -26,7 +26,8 @@ so there is no generated checklist to keep in sync. Run
 | When | `-` or tags | Environment the rule needs: `urp`, `addressables`, `il2cpp` (an Android, iOS, or Web target), `android`, `ios`, `web`, `vat`. A comma means AND, `\|` means OR. A rule is skipped only when the environment clearly rules it out; unknown keeps it |
 | Files | comma-separated globs | Files the check reads, matched against the file name or the project-relative path |
 | Code | `runtime`, `editor`, `any` | For C# hits: `runtime` ignores Editor and test code (an `Editor` or `Tests` folder, or `#if UNITY_EDITOR`); `editor` reads only that code, such as build scripts |
-| Check | `` `regex` ``, `` ABSENT `regex` ``, `MANUAL`, `EDITOR` | A Python regular expression applied line by line; ABSENT flags the project when no file matches; MANUAL needs reading; EDITOR is checked by `scripts/editor_audit.cs` through Editor APIs |
+| Except | comma-separated method names | Optional: C# methods where the call is correct, so hits inside them are dropped |
+| Check | `` `regex` ``, `` ABSENT `regex` ``, `MANUAL`, `EDITOR` | A Python regular expression applied line by line, or to the whole file when it contains `\n`; ABSENT flags the project when no file matches; MANUAL needs reading; EDITOR is checked by `scripts/editor_audit.cs` through Editor APIs |
 | Reason | text | Why it costs, with a measured number and its conditions when one exists |
 | Fix | text | The action in one or two sentences, then a link to the section of `unity-core`, `unity-rendering`, or `unity-ui` that owns the guidance; the details stay there |
 | Source | link | The chapter or book the rule comes from |

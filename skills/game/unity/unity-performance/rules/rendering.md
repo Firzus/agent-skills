@@ -149,8 +149,8 @@ Bandwidth figures in this section are computed for 1080p, not measured.
 - When: urp
 - Files: *.cs
 - Code: runtime
-- Check: `SetRenderAttachment\([^)]*AccessFlags\.Write\b`
-- Reason: `AccessFlags.Write` tells Render Graph that some pixels may keep their old value, so it loads the target: about 8 MB per frame for RGBA8, about 475 MB/s at 60 FPS, for an identical image.
+- Check: `SetRenderAttachment\(([^;]*AccessFlags\.Write\b|[^,;]+(,\s*\d+\s*)?\)\s*;)`
+- Reason: `AccessFlags.Write`, also the default when the call names no flag, tells Render Graph that some pixels may keep their old value, so it loads the target: about 8 MB per frame for RGBA8, about 475 MB/s at 60 FPS, for an identical image.
 - Fix: Declare `AccessFlags.WriteAll` when the pass overwrites every pixel. See [render-graph.md](../../unity-rendering/render-graph.md#declare-attachments-for-tile-memory).
 - Source: [Unity 6 Render Graph tile memory optimization](https://cyberagentgameentertainment.github.io/UnityPerformanceTuningTips2026/en/kiyohara-takayuki-1.html)
 
@@ -279,7 +279,7 @@ Bandwidth figures in this section are computed for 1080p, not measured.
 ### GR05 Shadow settings too costly for mobile
 - Level: Warning
 - Scope: any
-- When: urp
+- When: urp,android|urp,ios
 - Code: any
 - Check: EDITOR
 - Reason: On a mobile target, a URP asset uses a 4096 main light shadow map, a shadow distance above 100, or 4 cascades. A 4096 map holds four times the texels of 2048, and each cascade renders the shadow casters again.
