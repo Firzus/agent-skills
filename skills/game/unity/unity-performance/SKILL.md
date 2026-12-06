@@ -15,7 +15,7 @@ default stack decides what a finding recommends. When it is not installed, say
 so and recommend from each rule's Fix alone.
 
 The review has two passes. A script runs every rule mechanically, so no rule
-is skipped and the coverage numbers are real; then you read only the hits,
+is skipped and the coverage section names every file it could not read; then you read only the hits,
 drop false positives, and report what holds. Rule bodies stay in `rules/` and
 are read only for the rules that hit.
 
@@ -35,15 +35,15 @@ are read only for the rules that hit.
    ```
 
    Its Markdown output lists pattern hits with the enclosing C# method and its context (`frame`, `init`, `other`, `editor`, `asset`), ABSENT rules with no match in the project, MANUAL rules for the touched file types, and a generated coverage section. Without Python 3.11, say so, read the `rules/*.md` files for the touched file types instead, and report the coverage as manual.
-4. **Run the Editor audit** when the scan lists EDITOR rules. Connect as the [`unity-cli`](../unity-cli/SKILL.md) skill describes, including its readiness check, then:
+4. **Run the Editor audit** when the scan lists EDITOR rules. It loads the targeted assets on the Editor's main thread, so ask the user before running it in their open Editor, or before opening one for it. Connect as the [`unity-cli`](../unity-cli/SKILL.md) skill describes, including its readiness check, then:
 
    ```bash
    unity command script eval --file <temp>/audit.cs --result-only --timeout 300 > <temp>/audit.json
    python <skill>/scripts/scan.py --project . --audit-result <temp>/audit.json
    ```
 
-   The audit reads importer and project settings and changes nothing in the project; the second command applies the project's overrides to its findings and prints them by level. Without a reachable Editor, list the EDITOR rules as not checked in the coverage.
-5. **Confirm each hit.** Read the rule in `rules/<file>` and the code around the hit, then keep or drop it. A `frame` rule hit in an `other` context binds only when a per-frame path calls that method: follow the callers. Hits in `init` arrive already lowered to Info.
+   The audit reads importer and project settings and changes nothing in the project; the second command applies the project's overrides to its findings and prints them by level. Without an agreed, reachable Editor, list the EDITOR rules as not checked in the coverage.
+5. **Confirm each hit.** Read the rule in `rules/<file>` and the code around the hit, then keep or drop it. The Markdown output shows the first 25 hits of a rule; `--json` returns all of them. A `frame` rule hit in an `other` context binds only when a per-frame path calls that method: follow the callers. Hits in `init` arrive already lowered to Info.
 6. **Settle ABSENT and MANUAL rules.** Read each listed rule and decide from the project whether it applies; most MANUAL rules apply only when the change does what they describe.
 7. **Flag what needs a measurement.** A suspicion that static reading cannot settle goes in the report as "profile recommended", with the symptom to look for from [references/diagnosis.md](./references/diagnosis.md).
 
@@ -75,7 +75,9 @@ reason = "Gradients band when compressed; kept uncompressed on purpose"
 
 When the user accepts an intentional finding, such as a texture kept
 uncompressed on purpose, record it as an override with its path and reason
-rather than repeating it in every review.
+rather than repeating it in every review. An ABSENT rule concerns the whole
+project, so its override takes no `paths`; on ABSENT and MANUAL rules only
+`Skip` has an effect.
 
 ## Report
 

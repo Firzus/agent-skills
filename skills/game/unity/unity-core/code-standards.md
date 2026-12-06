@@ -17,7 +17,7 @@ file organisation all live there rather than here.
 
 - Enable nullable reference types and treat the annotations as the contract. The analysis is compile-time only and does not trace into method bodies, so it narrows mistakes rather than eliminating them.
 - Treat nullable annotations on serialized fields as advisory: the Unity runtime initialises them, which the compiler cannot see.
-- `UnityEngine.Object` overloads `==` to report a destroyed object as null, which `?.`, `??`, `??=` and `is not null` all bypass. Microsoft.Unity.Analyzers catches all four with automatic fixes — see the analyzer row in [workflow.md](./workflow.md).
+- `UnityEngine.Object` overloads `==` to report a destroyed object as null, which `?.`, `??`, `??=` and `is not null` all bypass. Microsoft.Unity.Analyzers catches all four with automatic fixes — see [workflow.md](./workflow.md#testing).
 
 ## Async
 

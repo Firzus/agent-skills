@@ -12,7 +12,6 @@
 - Asmdef references are non-transitive: an assembly sees only what its own list names, never what its dependencies pull in. Name every dependency directly — the missing-type compile error after a refactor is usually this.
 - Reference assemblies by GUID (`Use GUIDs` in the inspector), so renaming an assembly breaks nothing.
 - Dependencies point one way: features depend on shared foundations, never on each other, never back upward.
-- Put an asmdef (or `.asmref`) inside every `Editor/` folder that sits under a runtime asmdef. An asmdef in a parent folder overrides the `Editor/` special-folder rule, so without one those scripts compile into the runtime assembly and break player builds.
 - Use an `.asmref` (assembly definition reference asset) to compile scripts from a distant folder into an existing assembly, keeping the folder where it belongs.
 - Set `noEngineReferences: true` on domain logic to make an assembly pure C#, with the compiler forbidding any `UnityEngine` access. It is the cleanest way to keep that logic testable outside the Editor. Keep such an assembly free of static state, as [runtime.md](./runtime.md#static-state) explains.
 - Set `autoReferenced: false` to stop leftover code in `Assembly-CSharp` from reaching into a module without declaring it.

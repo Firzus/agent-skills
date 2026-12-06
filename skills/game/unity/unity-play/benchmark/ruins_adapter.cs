@@ -17,7 +17,6 @@ locate = id =>
     return found != null ? found.transform.position : (UnityEngine.Vector3?)null;
 };
 health = () => (int)ruinsHp.GetValue(PlayFixture.RuinsGame.Instance);
-hostiles = () => new[] { "skeletonA", "skeletonB" };
 // The yard (z > 2.5) opens only through the gate at x=0: cross it through two waypoints.
 pathTo = (from, to) =>
 {

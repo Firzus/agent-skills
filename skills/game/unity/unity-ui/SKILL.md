@@ -75,7 +75,7 @@ is the documented list.
 - Use what USS draws rather than a workaround: `box-shadow`, `text-shadow`, `-unity-text-outline`, `gap`, `aspect-ratio`, `letter-spacing`, `white-space: pre-wrap`, `linear-gradient()` in `background-image`, `filter: blur()`, `scale`, `translate`, `padding` in %, `var(--name, fallback)`, and `overflow: hidden` (its clipping to rounded corners has a limit, see the table below). `z-index` follows [Stacking order](#stacking-order).
 - The manual keeps `display: grid` off until **Project Settings → UI Toolkit → Enable Grid Layout** is on, yet an Editor window laid out a grid with the setting off. Turn it on before using grid rather than trusting an Editor capture.
 - Selectors are type, class, name, `*`, descendant, child `>`, compound selectors and selector lists, with the pseudo-classes `:hover`, `:active`, `:inactive`, `:focus`, `:disabled`, `:enabled`, `:checked` and `:root`. `:nth-child`, `:not`, `:is`, `:has` and the `+` and `~` combinators fail the import. `:selected` (use `:checked`), `:first-child`, `[attr]`, `::before`, `:focus-visible`, `!important` and `@media` import without a warning and do nothing: toggle a USS class from C# for those states. A mockup's keyboard-only focus ring (`:focus-visible`) becomes a `:focus` style in USS, which also shows after a pointer click. To keep it keyboard-only, add a USS class from C# on `NavigationMoveEvent` or a Tab `KeyDownEvent` and remove it on `PointerDownEvent`.
-- Draw icons rather than typing Unicode symbols: ⚠, ⛔ or ✅ in an Editor label render as colour emoji. [unity-editor-tools](../unity-editor-tools/SKILL.md#icons) gives the order to reach for icons.
+- Draw icons rather than typing Unicode symbols: ⚠, ⛔ or ✅ in an Editor label render as colour emoji. [unity-editor-tools](../unity-editor-tools/SKILL.md#icons) gives the order to reach for icons; its built-in Editor icons do not exist in a player, so runtime UI starts at `painter2D`.
 
 | CSS in a mockup | In USS |
 | --- | --- |
@@ -131,7 +131,7 @@ and asset tables edited in its table editor, rather than the Localization
 package or hand-rolled tables.
 
 - Format pluralized and parameterized strings with the **Smart Strings** module rather than concatenation in code.
-- Load localized assets through the module's asset provider that matches the project's loading: Addressables, direct references, or `Resources`.
+- Load localized assets through the module's asset provider that matches the project's loading: Addressables by default, or direct references. Keep the `Resources` provider only where the project already uses it.
 - Switch fonts with the locale through `LocalizedFontAsset`.
 
 ## Performance

@@ -45,7 +45,7 @@ CODE_SCOPES = ("runtime", "editor", "any")
 # Generated folders exist only at the project root; a folder with the same name
 # deeper in Assets/ is ordinary content.
 ROOT_SKIP_DIRS = {"Library", "Temp", "obj", "Logs", "UserSettings", "Build", "Builds"}
-MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_HITS_SHOWN = 25
 
 # Files the Editor audit inspects through their importer; a change to the asset
@@ -374,19 +374,23 @@ def csharp_line_contexts(lines: list[str]) -> list[tuple[str | None, bool]]:
     frames: list[tuple[int, str]] = []
     pending: str | None = None
     expression: str | None = None
-    preprocessor: list[bool] = []
+    # One (in Editor code, every later branch is Editor code) pair per open #if.
+    preprocessor: list[tuple[bool, bool]] = []
     in_block_comment = False
     for raw in lines:
         directive = re.match(r"#\s*(if|elif|else|endif)\b(.*)", raw.strip())
         if directive:
             kind, cond = directive.groups()
+            cond = cond.split("//", 1)[0].replace(" ", "")
+            in_editor = "UNITY_EDITOR" in cond and "!UNITY_EDITOR" not in cond
             if kind == "if":
-                preprocessor.append("UNITY_EDITOR" in cond and "!UNITY_EDITOR" not in cond.replace(" ", ""))
+                preprocessor.append((in_editor, cond == "!UNITY_EDITOR"))
             elif kind in ("elif", "else") and preprocessor:
-                preprocessor[-1] = False
+                rest_in_editor = preprocessor[-1][1]
+                preprocessor[-1] = (rest_in_editor or in_editor, rest_in_editor or cond == "!UNITY_EDITOR")
             elif kind == "endif" and preprocessor:
                 preprocessor.pop()
-        editor = any(preprocessor)
+        editor = any(in_editor for in_editor, _ in preprocessor)
         code = raw
         if in_block_comment:
             end = code.find("*/")
@@ -432,12 +436,15 @@ def read_lines(path: Path) -> list[str] | None:
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             return None
-        return path.read_text(encoding="utf-8", errors="replace").splitlines()
+        data = path.read_bytes()
+        if b"\0" in data[:4096]:
+            return None
+        return data.decode("utf-8-sig", errors="replace").splitlines()
     except OSError:
         return None
 
 
-def override_level(config: dict, rule_id: str, level: str, rel: str, context: str) -> tuple[str, str | None]:
+def override_level(config: dict, rule_id: str, level: str, rel: str, context: str | None) -> tuple[str, str | None]:
     reason = None
     for entry in config.get("override", []):
         if entry.get("rule") != rule_id:
@@ -459,6 +466,7 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
     hits: dict[str, list[dict]] = {}
     overridden: dict[str, int] = {}
     files_scanned = 0
+    unread: set[str] = set()
 
     for rel, added in sorted(targets.items()):
         path = project / rel
@@ -469,6 +477,7 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
             continue
         lines = read_lines(path)
         if lines is None:
+            unread.add(rel)
             continue
         files_scanned += 1
         is_cs = rel.endswith(".cs")
@@ -502,9 +511,12 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
 
     hit_totals = {rid: len(bucket) for rid, bucket in hits.items()}
     top_levels = {rid: max(bucket, key=lambda h: LEVEL_RANK[h["level"]])["level"] for rid, bucket in hits.items()}
+
+    def skipped_by_override(rule: Rule, rel: str) -> bool:
+        return override_level(config, rule.id, rule.level, rel, None)[0] == "Skip"
+
     for rid, bucket in hits.items():
         bucket.sort(key=lambda h: (-LEVEL_RANK[h["level"]], CONTEXT_ORDER[h["context"]], h["path"], h["line"]))
-        del bucket[MAX_HITS_SHOWN:]
 
     absent_rules = [r for r in active if r.kind == "absent"]
     absent = []
@@ -512,11 +524,21 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
         project_files = walk_files(project, project)
         for rule in absent_rules:
             candidates = (project / rel for rel in project_files if matches_files(rel, rule.files))
-            if not any(any(rule.pattern.search(line) for line in (read_lines(p) or [])) for p in candidates):
+            if any(any(rule.pattern.search(line) for line in (read_lines(p) or [])) for p in candidates):
+                continue
+            if skipped_by_override(rule, ""):
+                overridden[rule.id] = 1
+            else:
                 absent.append(rule.id)
 
     touched = list(targets)
-    manual = [r.id for r in active if r.kind == "manual" and any(matches_files(t, r.files) for t in touched)]
+    manual = []
+    for rule in (r for r in active if r.kind == "manual"):
+        matching = [t for t in touched if matches_files(t, rule.files)]
+        if any(not skipped_by_override(rule, t) for t in matching):
+            manual.append(rule.id)
+        elif matching:
+            overridden[rule.id] = 1
     editor_rules = [r.id for r in active if r.kind == "editor"]
     audit_assets = sorted({
         (t[:-5] if t.endswith(".meta") else t)
@@ -527,6 +549,7 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
     return {
         "rules_total": len(rules), "rules_active": len(active), "rules_broken": broken,
         "skipped_env": skipped_env, "files_targeted": len(targets), "files_scanned": files_scanned,
+        "files_unread": sorted(unread),
         "hits": hits, "hit_totals": hit_totals, "top_levels": top_levels, "overridden": overridden,
         "absent": absent, "manual": manual, "editor_rules": editor_rules, "audit_assets": audit_assets,
     }
@@ -617,13 +640,13 @@ def render_markdown(project: Path, mode: str, result: dict, env: dict, rules: li
     for rid in order:
         rule = by_id[rid]
         total = result["hit_totals"][rid]
-        shown = len(result["hits"][rid])
-        more = f", first {shown} shown" if total > shown else ""
+        shown = min(total, MAX_HITS_SHOWN)
+        more = f", first {shown} shown, --json lists all" if total > shown else ""
         out.append(f"### {rid} {rule.title} [{rule.level}] (rules/{rule.file}, {total} hit(s){more})")
         out.append("")
         out.append("| Location | Method | Context | Level | Line |")
         out.append("| --- | --- | --- | --- | --- |")
-        for h in result["hits"][rid]:
+        for h in result["hits"][rid][:MAX_HITS_SHOWN]:
             level = h["level"] + (f" ({h['note']})" if h["note"] else "")
             text = h["text"].replace("|", "\\|").replace("`", "'")
             out.append(f"| `{h['path']}:{h['line']}` | {h['method'] or '-'} | {h['context']} | {level} | `{text}` |")
@@ -653,6 +676,9 @@ def render_markdown(project: Path, mode: str, result: dict, env: dict, rules: li
     out.append(f"- Skipped by environment: {len(result['skipped_env'])} ({', '.join(result['skipped_env']) or 'none'})")
     out.append(f"- Skipped by override: {sum(result['overridden'].values())} hit(s) "
                f"({', '.join(f'{k}x{v}' for k, v in result['overridden'].items()) or 'none'})")
+    if result["files_unread"]:
+        out.append(f"- Files not read (binary, unreadable, or over {MAX_FILE_BYTES // 2**20} MB): "
+                   f"{', '.join(f'`{f}`' for f in result['files_unread'])}")
     if result["rules_broken"]:
         out.append(f"- Rules with format errors, not run: {', '.join(result['rules_broken'])} (run --lint)")
     out.append(f"- Pattern hits: {total_hits} in {len(result['hits'])} rule(s)")

@@ -32,6 +32,7 @@ who needs it:
 | --- | --- |
 | The agent: compiling, EditMode and PlayMode tests, builds, generating scenes or assets, capturing evidence | Headless, as described in [Run Unity headless](#run-unity-headless): a batch-mode Editor that shows no window and no dialog |
 | The user: they will try something in the Editor, or ask for it to be opened | An interactive Editor tied to the harness session, as described in [iteration.md](./iteration.md), where the agent runs nothing on its own behalf without the user's agreement |
+| The agent playing the game, as [unity-play](../unity-play/SKILL.md) describes | An interactive Editor, which Play Mode input needs: tell the user, then open and end it as [iteration.md](./iteration.md) describes. In an Editor the user already has open, only with their agreement |
 
 A batch run needs the project's interactive Editor closed. When the user's
 Editor is open, the agent never closes it to make room: it asks, or waits until
@@ -39,6 +40,9 @@ the user is done, as [iteration.md](./iteration.md#agent-work-while-the-editor-i
 describes.
 
 ## Install
+
+When `unity` is missing, ask the user before installing it; if they decline,
+report which steps stay undone.
 
 Take the install line from the [CLI docs](https://docs.unity.com/en-us/hub/unity-cli);
 on Windows use the native PowerShell installer rather than WSL. No Hub is needed.
@@ -76,6 +80,12 @@ unity run . --no-tail -l ../logs/gen.log -- -executeMethod MyGame.EditorTools.Ge
 - **Tests.** `test` writes an NUnit XML report; read results from it and keep
   reports out of version control. EditMode and PlayMode tests both run
   headless, including physics and frame advance.
+- **Which tests.** While iterating, run `unity test . --affected` (add
+  `--since <ref>` to include committed branch work). The selection is a lower
+  bound: assets loaded by path, name, or Addressables escape its analysis. So
+  the finished result needs the complete suite in both modes without a filter:
+  run it once, on the result you hand back after the last corrections (a pause
+  or a progress report is not a handback).
 - **Long runs.** A complete suite can take many minutes. Start it as a harness
   background task and wait for the harness's completion notice, not in a
   foreground `until … sleep` loop, which holds the turn so that a pause or a
@@ -146,7 +156,11 @@ before settling on one.
 
 Live Editor access requires `com.unity.pipeline`. Check the CLI version,
 `ProjectSettings/ProjectVersion.txt`, and resolved package version before
-`unity pipeline install` or `unity pipeline upgrade`.
+`unity pipeline install` or `unity pipeline upgrade`, and ask the user first:
+both change the project's package manifest.
+
+Pass `--project-path <project>` to `unity command` and `unity recompile` when
+running outside the project folder or when several Editors are open.
 
 ### Compatibility gate
 
@@ -219,12 +233,15 @@ package may be missing, still importing, or failing to compile. Read the
 project's `Logs/Editor.log` for the compile errors.
 
 Check compilation in a running Editor with `unity recompile` before invoking
-commands that depend on new code; it exits 0 when compilation succeeds.
+commands that depend on new code; it exits 0 when compilation succeeds. It
+reloads the Editor's code, so check first that the user is not in Play Mode, as
+[iteration.md](./iteration.md#agent-work-while-the-editor-is-open) describes.
 
 ## Run C# against the live Editor
 
-`eval` (inline code) and `script eval` (a file) compile with Roslyn and run on
-the Unity main thread **without a project recompile or code reload**. Read live
+`script eval` takes inline code (`--code`) or a file (`--file`); `eval` is its
+short name, used here for inline code. It compiles with Roslyn and runs on the
+Unity main thread **without a project recompile or code reload**. Read live
 state rather than guessing from files:
 
 ```bash

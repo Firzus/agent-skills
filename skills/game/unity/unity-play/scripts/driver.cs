@@ -211,7 +211,7 @@ System.Func<float> health = null;
 System.Func<System.Collections.Generic.IEnumerable<string>> hostiles = null;
 float lookDegreesPerUnit = 0.2f, maxTurnPerFrame = 12f, arriveDistance = 1.5f, interactRange = 1.8f;
 float attackRange = 2f, attackEverySeconds = 0.65f, lowHealth = 35f, hostileAlert = 0f;
-string forwardKey = "W", sprintKey = "LeftShift", jumpKey = "Space", attackControl = "mouse.left", interactKey = "E";
+string forwardKey = "W", jumpKey = "Space", attackControl = "mouse.left", interactKey = "E";
 ADAPTER_CODE
 
 // One event per device per frame, as `send` requires: the whole wanted button set plus the
@@ -286,7 +286,13 @@ System.Func<string, string, int, System.Threading.Tasks.Task<string>> skill = as
             var wanted = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             var look = 0f;
             var hp = health != null ? health() : 0f;
-            if (verb == "wait") { applyFrame(wanted, 0f); continue; }
+            var damage = health != null && verb != "attack" && hp < startHealth ? "took damage (" + startHealth + " -> " + hp + ")" : null;
+            if (verb == "wait")
+            {
+                if (damage != null) { result = damage; break; }
+                applyFrame(wanted, 0f);
+                continue;
+            }
 
             var targetPos = locate(target);
             if (targetPos == null)
@@ -294,7 +300,7 @@ System.Func<string, string, int, System.Threading.Tasks.Task<string>> skill = as
                 result = verb == "attack" ? "target defeated" : verb == "interact" && phase >= 2 ? "interacted with " + target + ", which is now gone" : "target gone";
                 break;
             }
-            if (health != null && verb != "attack" && hp < startHealth) { result = "took damage (" + startHealth + " -> " + hp + ")"; break; }
+            if (damage != null) { result = damage; break; }
             if (health != null && verb == "attack" && hp < lowHealth) { result = "low health (" + hp + ")"; break; }
             if (hostiles != null && hostileAlert > 0f && verb == "goto")
                 foreach (var h in hostiles())

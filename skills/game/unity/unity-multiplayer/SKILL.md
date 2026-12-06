@@ -16,10 +16,6 @@ Networking is decided before gameplay code exists: the netcode stack, the
 authority model, and the client/server split shape prediction, state ownership,
 and the build pipeline. Retrofitting any of the three is a rewrite.
 
-For engine-agnostic replication theory and drop-in co-op session design, use the
-`coop-session` skill. For server-authoritative persistence, use
-`save-persistence` and `inventory-equipment`.
-
 ## The stack
 
 | Concern | Package |
@@ -130,7 +126,7 @@ hosts with separate client and server worlds, which GhostObjects don't support.
 Add the define to every build that hosts a session until the SDK drops this
 condition.
 
-- Matchmaker supports CEL OR-operator pools and filters, config history with diffs, dashboard log access, and third-party hosting hooks.
+- Express alternatives inside one Matchmaker pool or filter with CEL's OR operator.
 - Cloud Code has an experimental stateful mode with a local server for per-player and per-session state, which prototypes persistence before dedicated servers exist.
 - Build session UI on **Unity Building Blocks**.
 - Host dedicated servers with a third-party provider, connected through the Matchmaker's hosting hooks.
@@ -162,7 +158,8 @@ Framework and the engine's Multiplayer modules. Each developer's local player
 run mode is stored per developer, not in the shared scenario asset.
 
 Activate a virtual player with its checkbox in the Multiplayer Play Mode
-window, or ask the user to tick it; never edit `Library/VP/SystemData.json`.
+window, or ask the user to tick it, never by editing
+`Library/VP/SystemData.json`.
 A player's `Active` flag there records that its clone Editor is running, not
 a request to start one. Activation returns without launching anything while
 the flag reads `true`, and the Editor recomputes the flag at startup only for
@@ -173,8 +170,9 @@ Trust the running instances, not the file:
 `unity command editor.playmode list_instances` lists each running clone
 (`role: clone`, its port and `vpId`), and `unity command --instance <name>`
 sends a command to one. When the file reads `Active: true` for a player that
-`list_instances` does not show, the user closes the Editor, sets that player's
-`Active` back to `false`, and reopens it; this repair is unverified.
+`list_instances` does not show, the one edit worth trying is the user's: close
+the Editor, set that player's `Active` back to `false`, and reopen it. This
+repair is unverified; tell the user so.
 
 The scenario commands (`editor.playmode create_scenario`, `add_player --type
 clone`, `set_active_scenario`, `start_scenario`, `get_scenario_status`) may

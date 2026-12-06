@@ -279,7 +279,7 @@ Bandwidth figures in this section are computed for 1080p, not measured.
 ### GR05 Shadow settings too costly for mobile
 - Level: Warning
 - Scope: any
-- When: urp
+- When: urp,android|urp,ios
 - Code: any
 - Check: EDITOR
 - Reason: On a mobile target, a URP asset uses a 4096 main light shadow map, a shadow distance above 100, or 4 cascades. A 4096 map holds four times the texels of 2048, and each cascade renders the shadow casters again.

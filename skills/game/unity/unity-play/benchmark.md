@@ -41,6 +41,7 @@ Before each run, with `<Game>` being `DodgeGame` or `RuinsGame`:
 ```bash
 unity command editor.playmode stop --project-path <fixture>
 unity command editor.playmode start --project-path <fixture>
+unity command editor status --project-path <fixture>   # playerLoopTicking: true
 python scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>.Instance.Observe()" --fps 50 --record <frames>/<run> [--adapter benchmark/ruins_adapter.cs]
 unity command eval --project-path <fixture> --code "PlayFixture.<Game>.Instance.Restart(); return 0;"
 ```

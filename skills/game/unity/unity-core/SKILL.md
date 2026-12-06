@@ -7,7 +7,7 @@ description: >-
   Directories, DOTS, ECS, Jobs, Burst, assembly definitions, Input System,
   audio, project structure, CI, builds, tests, or performance. Load it
   alongside the domain skills unity-ui, unity-editor-tools, unity-rendering,
-  unity-multiplayer, unity-cli, and unity-play.
+  unity-multiplayer, unity-performance, unity-cli, and unity-play.
 ---
 
 # Unity Core
@@ -15,8 +15,16 @@ description: >-
 Ship on the **default stack** below. Each row names the one tool to reach for,
 so the choice is already made — spend the thinking on the feature instead.
 
-This skill describes the latest Unity version the team uses, and nothing
-older. The Editor and desktop players run on CoreCLR; Android, iOS, and the
+These skills describe Unity 7 (7000.0) and nothing older. Read
+`ProjectSettings/ProjectVersion.txt` first: on an older Editor, tell the user,
+and check each API against that version's documentation before using it.
+
+The default stack governs what a change adds. Leave existing code on the system
+it uses unless the user asks to migrate it, and when an addition must plug into
+the project's established system, such as its netcode or render pipeline,
+follow that system and name the row you left.
+
+The Editor and desktop players run on CoreCLR; Android, iOS, and the
 Web build with IL2CPP. Code targets C# 9 and .NET Standard 2.1 until Unity
 ships .NET 10 and C# 14; [runtime.md](./runtime.md) owns what the runtime
 changes for your code.
@@ -57,11 +65,12 @@ Discussions posts: the manual still carries pages written for earlier versions.
 | Per-platform build config | **Build Profiles** | hand-edited global Build Settings |
 | Build-time scene processing | **`AssetPostprocessor.OnProcessScene`** | `IProcessSceneWithReport`, `[PostProcessScene]` |
 | Tests | **Unity Test Framework**, edit-mode first | play-mode by default |
-| Tests while the Editor is open | **`unity command run_tests`** — [unity-cli](../unity-cli/iteration.md) | closing the Editor for `unity test` |
+| The agent's test runs | **headless `unity test`**; while the user's Editor is open, ask first, see [unity-cli](../unity-cli/iteration.md#agent-work-while-the-editor-is-open) | closing the user's Editor, or running tests in it unasked |
 | Release builds | **CoreCLR** on desktop; **IL2CPP** on Android, iOS, and the Web | IL2CPP on desktop |
 | Driving the Editor from an agent | **Unity CLI** — [unity-cli](../unity-cli/SKILL.md) | asking the user to click through the Editor |
 
-Leave a default only where the linked reference gives that row an escape hatch.
+For an addition that stands alone, leave a default only where the linked
+reference gives that row an escape hatch.
 Say which row you left and what made it worth leaving.
 
 ## Reference
@@ -91,8 +100,6 @@ installed, say which one is missing and work from the rows above.
 | Unity CLI, driving the Editor from an agent, iterating while the user tests in the Editor | [unity-cli](../unity-cli/SKILL.md) |
 | An agent playing the game in Play Mode, reproducing a gameplay bug by playing | [unity-play](../unity-play/SKILL.md) |
 | Performance review of a diff or folder: rule scan of code, Editor audit of assets and settings | [unity-performance](../unity-performance/SKILL.md) |
-
-For engine-agnostic replication theory, use `coop-session`.
 
 ## Review pass
 

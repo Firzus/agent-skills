@@ -12,7 +12,7 @@ file that tells the skills where the player and targets are.
 A skill turn steers with real keyboard and mouse input until an event ends it,
 then pauses and prints {"event": ..., "frames": n, "obs": ...}. Skills: goto,
 face, attack, interact, jump_onto, each followed by a target id, and
-`wait` followed by nothing (max frames sets the wait).
+`wait` followed by a frame count.
 
 A controls turn holds <controls> for exactly <frames> frames: "-" for none,
 otherwise tokens joined by "+": Input System key names (W, Space, LeftArrow),
@@ -22,7 +22,7 @@ frame of the turn. Example: turn.py --project P 'W+LeftShift+~5,0' 30
 
 Each call reaches the Editor over its local HTTP server, with the token from
 <project>/Library/Pipeline/.unity-pipeline-port, and falls back to
-`unity command eval` when that file is missing or the server refuses.
+`unity command script eval` when that file is missing or the server refuses.
 --record saves every played frame of the main camera to DIR for video.py.
 `finish` releases held input and restores the project's input settings.
 --log appends one JSON line per turn (start, end, args, exit code, reply)
@@ -100,7 +100,7 @@ def via_cli(project, code, timeout):
     with tempfile.TemporaryDirectory() as work:
         source = pathlib.Path(work) / "eval.cs"
         source.write_text(code, encoding="utf-8")
-        command = [unity, "command", "eval", "--file", str(source), "--result-only", "--timeout", str(timeout)]
+        command = [unity, "command", "script", "eval", "--file", str(source), "--result-only", "--timeout", str(timeout)]
         if project:
             command += ["--project-path", project]
         done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
@@ -151,7 +151,13 @@ def play(options):
         target = " ".join(words[1:])
         if verb != "wait" and not target:
             sys.exit(f"{verb} needs a target id")
-        limit = options.frames if options.frames is not None else 600
+        limit = options.frames
+        if verb == "wait" and target:
+            if limit is not None or not target.isdecimal():
+                sys.exit("wait takes only a frame count: wait 30")
+            target, limit = "", int(target)
+        if limit is None:
+            limit = 600
         code = delegate_call("skill", "System.Func<string, string, int, System.Threading.Tasks.Task<string>>",
                              f"{json.dumps(verb)}, {json.dumps(target)}, {limit}")
         timeout = 30 + limit // 10

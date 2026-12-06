@@ -28,7 +28,9 @@ The user's Editor belongs to the user:
 2. Otherwise, start the Editor executable directly as a harness background
    task, not with `unity open .`, which detaches the Editor so it outlives the
    session. Read `m_EditorVersion` from `ProjectSettings/ProjectVersion.txt`,
-   take that version's `location` from `unity editors list --json`, and run the
+   take that version's `location` from `unity editors list --json` (when it is
+   not installed, stop and ask the user whether to install it: another version
+   would upgrade the project), and run the
    executable in the foreground of the background task, without `-automated`,
    so each dialog waits for the user's answer:
 
@@ -114,12 +116,10 @@ the changed value in the Editor after the run, and a later
 Check `git status` for `ProjectSettings` changes after a run, and fix a test
 that leaves some as [Testing](../unity-core/workflow.md#testing) describes.
 
-`vcs affected` reports a lower bound: assets loaded by path, name, or
-Addressables escape its analysis. So the finished result needs the complete
-suite in both modes without a filter: run it once, on the result you hand back
-after the last corrections (a pause or a progress report is not a handback),
-headless when the Editor can be closed, otherwise with the same asynchronous
-run and bounded poll. Until then, run the affected assemblies.
+The affected assemblies serve while iterating. The complete suite that the
+result needs, as **Which tests** in [Run Unity headless](./SKILL.md#run-unity-headless)
+describes, runs headless when the Editor can be closed, otherwise with the same
+asynchronous run and bounded poll.
 
 ## Prepare the user's trial
 

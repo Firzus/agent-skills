@@ -15,6 +15,11 @@ The **Surface Cache Global Illumination** Volume override holds every setting ex
 - Each camera, Scene view cameras included, keeps its own cache, dropped when another camera runs SCGI two frames after its last render. An extra camera that renders the scene, such as a render-texture view, pays its camera passes and cache memory again, and one rendered on an interval warms up each time; render it through a renderer without the SCGI feature when it does not need GI.
 - SCGI forces the depth, normals, and motion-vector inputs, so its cost includes those passes on a renderer that did not need them.
 
+## Mix SCGI with baked lighting
+
+- **One scene, tiers with and without SCGI.** Keep the bake for the tier without SCGI. The Mixed and Baked lights that bake stores add no SCGI bounce, so give the SCGI tier its own Realtime lights, and enable only the current tier's set when the scene loads.
+- **A baked scene in a project that uses SCGI.** Select a renderer without the SCGI feature in the camera's Renderer setting. That setting is an index into the active URP asset's Renderer List, so keep the renderer at the same index in every tier's asset: the camera takes whatever renderer an asset lists there, and the asset's default renderer when it lists none.
+
 ## Control what contributes
 
 - Only Mesh Renderers, Terrains, and Entities Graphics instances add to bounce lighting. Skinned meshes and particle systems do not; give a moving light source a Mesh Renderer to carry its emission (see the next section).

@@ -48,7 +48,7 @@ command discovery, and rules on whose Editor it is apply here.
   server, using the token in `Library/Pipeline/.unity-pipeline-port`: about
   0.16 s, against 0.9 s of process start for each `unity command`. Unity
   documents this connection but names only its own CLI as a client, so
-  `turn.py` falls back to `unity command eval` when the server refuses.
+  `turn.py` falls back to `unity command script eval` when the server refuses.
 - **A fast model plays, the session's model prepares.** Preparing needs
   judgment (whose Editor, which observation); playing needs many quick
   decisions. The [play model](#play-model) is the fastest configuration that
@@ -59,41 +59,44 @@ command discovery, and rules on whose Editor it is apply here.
 1. Settle which Editor to play in, as [unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for)
    describes. Entering Play Mode in the user's Editor needs their agreement:
    it interrupts what they are doing there.
-2. Check the prerequisites:
+2. Check the prerequisites, before touching the game:
+   - the host can run the [play model](#play-model) with its exact settings;
    - `com.unity.pipeline` installed and the readiness `eval` passing;
    - Input System active: `activeInputHandler` is `1` or `2` in
      `ProjectSettings/ProjectSettings.asset`;
-   - Python 3 on PATH, for `scripts/turn.py`.
+   - Python 3 on PATH, for `scripts/turn.py`, and FFmpeg for a recorded
+     session.
 3. Agree on the goal and a stop condition: what counts as success, and a turn
    budget after which the agent stops and reports.
 4. Choose the observation, a C# expression evaluated after every turn:
    - a method the game already exposes for this, when one exists;
    - otherwise an expression that reads only what the goal needs, for example
-     `UnityEngine.JsonUtility.ToJson(UnityEngine.Object.FindFirstObjectByType<MyGame.Player>())`.
+     `UnityEngine.Object.FindAnyObjectByType<MyGame.Player>().transform.position.ToString()`.
    Keep it under about 1 KB, with positions rounded and the units and rules
    the model needs to decide. A string starting with `{` or `[` is passed
    through as JSON; any other value is returned as a JSON string.
 5. Read the game's bindings (input actions asset or input code) to learn which
    keys do what. Input System key names: `W`, `Space`, `LeftArrow`, `Enter`.
-6. Write the skill adapter, a C# file of assignments run inside the driver
-   ([example](./benchmark/ruins_adapter.cs)):
+6. For a game where the player moves forward and turns with the mouse, write
+   the skill adapter, a C# file of assignments run inside the driver
+   ([example](./benchmark/ruins_adapter.cs)). For other control schemes, skip
+   it and play with controls turns.
 
    | Assign | Purpose |
    | --- | --- |
-   | `playerPosition`, `playerYaw` (degrees) | required: where the player is and faces |
-   | `locate(id)` | required: a target's position, `null` once it is gone; use the observation's ids |
-   | `pathTo(from, to)` | waypoints around walls, for example from `UnityEngine.AI.NavMesh.CalculatePath`; straight line by default |
-   | `health`, `hostiles`, `hostileAlert`, `lowHealth` | events: took damage, low health, enemy near |
-   | `forwardKey`, `jumpKey`, `attackControl`, `interactKey`, `lookDegreesPerUnit`, ranges | the game's controls; defaults fit WASD, Space, left click, E |
-
-   Skills need a game where the player moves forward and turns with the
-   mouse. For other control schemes, play with controls turns.
+   | `playerPosition = () => Vector3`, `playerYaw = () => float` (degrees) | required: where the player is and faces |
+   | `locate = id => Vector3?` | required: a target's position, `null` once it is gone; use the observation's ids |
+   | `pathTo = (from, to) => List<Vector3>` | waypoints around walls, for example from `UnityEngine.AI.NavMesh.CalculatePath`; straight line by default |
+   | `health = () => float`, `lowHealth` (35) | events `took damage` and `low health` |
+   | `hostiles = () => IEnumerable<string>` (target ids), `hostileAlert` (0) | event `enemy near`, within `hostileAlert` meters; 0 turns it off |
+   | `forwardKey` (`"W"`), `jumpKey` (`"Space"`), `attackControl` (`"mouse.left"`), `interactKey` (`"E"`) | the game's controls |
+   | `arriveDistance` (1.5), `interactRange` (1.8), `attackRange` (2), `attackEverySeconds` (0.65), `lookDegreesPerUnit` (0.2), `maxTurnPerFrame` (12) | `float` ranges in meters, attack cooldown, and mouse-look speed in degrees |
 
 **Done:** Editor agreed, prerequisites met, goal, budget, observation, key
-map, and adapter known.
+map, and adapter (when the game takes one) known.
 
-**Blocked:** the user declines Play Mode in their Editor, or the Pipeline or
-Python is missing: report what is missing and stop. A game on the legacy Input
+**Blocked:** the user declines Play Mode in their Editor, or the play
+model, the Pipeline, or Python is missing: report what is missing and stop. A game on the legacy Input
 Manager is played through `eval` calls, as the principles describe.
 
 ## 2. Start a session
@@ -101,7 +104,7 @@ Manager is played through `eval` calls, as the principles describe.
 ```bash
 unity command editor.playmode start --project-path <project>
 unity command editor status --project-path <project>   # playerLoopTicking: true
-python <skill>/scripts/turn.py install --project <project> --observe "<expression>" --adapter <adapter>.cs
+python <skill>/scripts/turn.py install --project <project> --observe "<expression>" [--adapter <adapter>.cs]
 ```
 
 `editor.playmode start` turns Run In Background on until Play Mode exits, so
@@ -109,7 +112,9 @@ the game keeps running while the Editor is unfocused. `install` pauses the
 game, sets a fixed frame time (`--fps 60` by default, so each frame advances
 the same game time; `--fps 0` keeps the game's own), and prints the first
 observation. Install again after each Play Mode start: the driver ends with
-Play Mode, and a new install replaces any earlier one.
+Play Mode, and a new install replaces any earlier one. From here on, whatever
+ends the session (goal, failure, or interruption), run [step 4](#4-finish):
+until then the Editor stays paused with its input settings swapped.
 
 When the user wants to watch the session, add `--record <folder>` to
 `install`, with a folder outside the project and a fixed frame rate (not
@@ -135,10 +140,8 @@ Hand this section to a subagent on the play model, with exactly these
 settings. Give it the goal, the turn budget, the exact turn command with
 `--project`, the key map, and what the observation fields mean. Allow it only
 the turn command: no file edit, no other Unity command, no subagent. Ask for
-the outcome, turns, and failures in one line. When the host cannot run that
-model with these settings, stop and report it rather than play on another
-model. To compare
-models on a new release, follow [benchmark.md](./benchmark.md).
+the outcome, turns, and failures in one line. Never play on another model
+instead. To compare models on a new release, follow [benchmark.md](./benchmark.md).
 
 ### Turns
 
@@ -150,15 +153,16 @@ python <skill>/scripts/turn.py --project <project> '<skill> <target id>' [max fr
 
 | Skill | Does | Ends with |
 | --- | --- | --- |
-| `goto` | walks to the target, around walls through the adapter's path | `arrived`, `blocked`, `enemy near` |
+| `goto` | walks to the target, around walls through the adapter's path | `arrived`, `enemy near` |
 | `face` | turns toward the target | `facing` |
 | `attack` | closes in, faces, attacks at the game's cooldown | `target defeated`, `low health` |
 | `interact` | walks within range, faces, presses interact once | `interacted with` |
 | `jump_onto` | walks close, then jumps forward onto the target | `jumped toward` |
-| `wait` | waits `max frames` frames | `waited` |
+| `wait` | `'wait' 30` waits 30 frames; without an adapter, use the controls turn `'-' 30` | `waited` |
 
-Every skill except `attack` also ends on `took damage`, and any skill on
-`target gone`, on `timeout` when it reaches `max frames` (600 by default), or
+Every skill except `attack` also ends on `took damage`, every skill that walks
+on `blocked`, and any skill on `target gone` (`unknown or gone target` when it
+was missing from the start), on `timeout` when it reaches `max frames` (600 by default), or
 on `stalled` when no frame advanced for 20 s. The reply is
 `{"event": ..., "frames": n, "frame": n, "obs": ...}`. After `blocked` or an
 unexpected event, read the observation and choose again, with a controls turn

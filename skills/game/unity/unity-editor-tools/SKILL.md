@@ -4,7 +4,8 @@ description: >-
   Use when building a custom Unity Editor window, inspector, or authoring tool
   for project data (ability definitions, dialogue graphs, combo trees), a
   polymorphic list with [SerializeReference], a node graph, or Editor icons,
-  or when the user mentions custom inspectors, IMGUI, or Odin.
+  or when the user mentions custom inspectors, IMGUI, or Odin. For runtime game
+  UI use unity-ui.
 ---
 
 # Editor tools: authoring UI for the gaps you fill yourself
@@ -63,7 +64,9 @@ The Editor resolves this path only with its extension; without it, it logs
 "Font not found".
 
 Check the mockup's CSS against
-[From a CSS mockup to USS](../unity-ui/SKILL.md#from-a-css-mockup-to-uss) before matching it.
+[From a CSS mockup to USS](../unity-ui/SKILL.md#from-a-css-mockup-to-uss) before matching it,
+and compare captures as [unity-cli](../unity-cli/SKILL.md#capture-visual-evidence)
+describes: screen scaling changes their size.
 
 ## Dropdown menus
 
@@ -90,7 +93,7 @@ the "Add Instruction…" pattern. Without it, a list holds one type.
 class name — inside the asset. Renaming a type, changing its namespace, or
 moving it between assemblies breaks every asset referencing it.
 
-- Apply `[MovedFrom]` **before** the refactor that renames or moves a type. Applied afterwards, the assets are already broken.
+- Add `[MovedFrom]` in the same change that renames or moves a type, before Unity opens or resaves the affected assets: until then, they read as missing types.
 - The attribute is an obligation on the author who renames, not a state every type maintains. A type that never lived at another address has nothing to redirect: absence of `[MovedFrom]` is the normal case, and adding one that names an address the type never had is a false claim in the asset format.
 - Reviewing it means checking a condition, not a presence. Ask whether *this change* renames or moves the type, and whether the declared former address really existed — `git log` on the type and its asmdef answers both. A count of how many neighbouring types carry the attribute answers neither; copy-paste spreads it just as fast as intent.
 - Audit with `SerializationUtility.HasManagedReferencesWithMissingTypes`.
