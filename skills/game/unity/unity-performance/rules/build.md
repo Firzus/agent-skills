@@ -6,7 +6,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - Level: Warning
 - Scope: any
 - When: android
-- Files: ProjectSettings.asset, *.asset
+- Files: ProjectSettings.asset, *Build Profiles/*.asset
 - Code: any
 - Check: MANUAL
 - Reason: The setting (None or Thin) swaps in a ThinLTO build of the engine library only, and requires Strip Engine Code disabled. On a Pixel 8a it improved 3 of 13 workloads clearly (geometric mean -2.46%), while Strip Engine Code off added 5.67 MB to the APK, 20.3 MB installed, and 18.0 MB resident, 8.0 MB of it hard to reclaim.

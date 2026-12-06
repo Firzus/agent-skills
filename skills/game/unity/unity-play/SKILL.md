@@ -141,13 +141,16 @@ Hand [Turns](#turns) to a subagent on the play model, with exactly these
 settings. Give it the goal, the turn budget, the exact turn command with
 `--project` and `--log <file>` (outside the project), the key map, what the
 observation fields mean, and the target ids, or that no adapter is installed and
-it plays with controls turns only. Allow it only
-the turn command: no file edit, no other Unity command, no subagent. Ask for
-the outcome, turns, and failures in one line. When the host
-cannot run that model with these settings, stop and report it; play on another
-model only if the user then asks for it. When it returns `stalled`, check
+it plays with controls turns only. Allow it only the turn command: no file edit,
+no other Unity command, no subagent. Ask for the outcome, turns, and failures in
+one line. When the host cannot run that model with these settings, stop and
+report it; play on another model only if the user then asks for it.
+
+When the subagent returns `stalled`, check
 `editor status` and the Console; when it returns a C# exception, fix the
-observation or the adapter and run `install` again. To compare models on a new release, follow [benchmark.md](./benchmark.md).
+observation or the adapter and run `install` again.
+
+To compare models on a new release, follow [benchmark.md](./benchmark.md).
 
 ### Turns
 
@@ -231,6 +234,7 @@ Also stop on `stalled` or a C# exception, and return the message as is.
    (`ffmpeg -v error -xerror -i <out>.mp4 -f null -`) and look at frames from
    its start, its key actions, and its end; the `video-report` skill, when
    installed, details that review.
-4. Report the outcome, turns, game time, failures (deaths, resets), and
-   wall-clock time, taken from the log: its first `start`, its last `end`, and
-   the `frame` of its replies.
+4. Report the outcome, turns, failures (deaths, resets), wall-clock time (from
+   the log's first `start` to its last `end`), and game time: the `frame` of the
+   last reply minus the one `install` printed, divided by the install `--fps`.
+   With `--fps 0` or a second `install`, leave game time out.

@@ -36,6 +36,7 @@ who needs it:
 | The agent: compiling, EditMode and PlayMode tests, builds, generating scenes or assets, capturing evidence | Headless, as described in [Run Unity headless](#run-unity-headless): a batch-mode Editor that shows no window and no dialog |
 | The user: they will try something in the Editor, or ask for it to be opened | An interactive Editor tied to the harness session, as described in [iteration.md](./iteration.md), where the agent runs nothing on its own behalf without the user's agreement |
 | The agent playing the game, as [unity-play](../unity-play/SKILL.md) describes | An interactive Editor, which Play Mode input needs: tell the user, then open it as [iteration.md](./iteration.md#open-the-editor-for-the-session) describes and close it as [An Editor opened for the agent](./iteration.md#an-editor-opened-for-the-agent) describes. In an Editor the user already has open, only with their agreement |
+| The agent auditing assets and settings, as [unity-performance](../unity-performance/SKILL.md) describes | An Editor reachable through the Pipeline: ask before using the user's or opening one, and close one opened for it as [An Editor opened for the agent](./iteration.md#an-editor-opened-for-the-agent) describes |
 
 A batch run needs the project's interactive Editor closed. When the user's
 Editor is open, the agent never closes it to make room: it asks, or waits until
@@ -82,8 +83,9 @@ unity run . --no-tail --log-file ../logs/gen.log -- -executeMethod MyGame.Editor
 - **Tests.** `test` writes an NUnit XML report; read results from it and keep
   reports out of version control. EditMode and PlayMode tests both run
   headless, including physics and frame advance.
-- **Which tests.** While iterating, run `unity test . --affected` (add
-  `--since <ref>` to include committed branch work). The selection is a lower
+- **Which tests.** While iterating, run `unity test . --affected` once
+  with `--mode EditMode` and once with `--mode PlayMode` (add `--since <ref>` to
+  include committed branch work). The selection is a lower
   bound: assets loaded by path, name, or Addressables escape its analysis. So
   the finished result needs the complete suite in both modes without a filter:
   run it once, on the result you hand back after the last corrections (a pause
@@ -139,6 +141,11 @@ The CLI and Pipeline are experimental and change together. Verify the
 installed pair on the project rather than assuming a release behaves like an
 earlier one.
 
+A project keeping the AI Assistant package alongside the CLI needs
+it at **2.20.0-pre.2 or later**: earlier versions conflict with the CLI or crash
+the CoreCLR Editor. Check the version in `Packages/manifest.json` before
+diagnosing anything else about a broken connection.
+
 - Change the CLI or Pipeline version deliberately, not by reflex, and pass an explicit `--version` to `unity pipeline install`. A mismatched pair can fail only on commands with arguments, or fail to compile and drop the Editor into Safe Mode.
 - After connecting, verify a harmless command **with an argument**, such as the readiness `eval` below. An argument-free command succeeding proves only the connection.
 - Pipeline releases can rename commands. After any Pipeline upgrade, rediscover names with `unity command --detail full --json` before using a command name from this file; `unity command --obsolete-command-names` maps renamed commands to their new names.
@@ -161,8 +168,9 @@ while `unity status` keeps showing `ready`.
 
 The first successful `eval` with an argument is the readiness proof. While the
 Editor is busy, the CLI keeps retrying a command until its `--timeout`, so size
-that timeout to the import: several minutes for a cold `Library`. If it still expires with `Server Busy` or `settling`, rerun it
-within a total time limit, then report the timeout rather than proceeding.
+that timeout to the import: several minutes for a cold `Library`. If it still
+expires with `Server Busy` or `settling`, rerun it within a total time limit,
+then report the timeout rather than proceeding.
 `EDITOR_NOT_READY` quoting a dialog means the Editor waits for someone to
 answer it. Treat any other error as a real failure.
 
@@ -197,6 +205,13 @@ Discover per-project schemas with `unity command --detail full --json` before in
 `unity command` without a name lists command groups, `--tags` lists the tags,
 `--tag <tag>` lists one tag's commands, and `--query <term>` searches command
 names and descriptions.
+
+Use fully qualified component types, such as `--type MyGame.Gameplay.Trigger`.
+Arrays are JSON: `--instance_ids "[123]"`, `--scenes '["Assets/X.unity"]'`.
+Ensure PowerShell passes the embedded JSON quotes intact; native argument
+handling varies by PowerShell version. Inspect received parameters on failure.
+
+Use `--runtime <player-name>` for a development Player rather than the Editor.
 
 `unity status` reporting an empty table means no Editor is connected: the
 package may be missing, still importing, or failing to compile. Read the
@@ -234,13 +249,6 @@ Pass named arguments (`--code`, `--file`); a relative `--file` path resolves
 against the project root. Supply a Roslyn script body: fully qualified names,
 no `using` directives, and a final `return`, rather than a normal C#
 compilation unit.
-
-Use fully qualified component types, such as `--type MyGame.Gameplay.Trigger`.
-Arrays are JSON: `--instance_ids "[123]"`, `--scenes '["Assets/X.unity"]'`.
-Ensure PowerShell passes the embedded JSON quotes intact; native argument
-handling varies by PowerShell version. Inspect received parameters on failure.
-
-Use `--runtime <player-name>` for a development Player rather than the Editor.
 
 Before capturing an Editor window, an Inspector, or the Game view, read
 [capture.md](./capture.md): which command shows what, where files land, and
@@ -284,8 +292,3 @@ configure MCP from `unity mcp configure --help`.
 Connect agents through the CLI, including `unity mcp`, rather than the MCP
 server inside `com.unity.ai.assistant`: Unity's AI Assistant documentation
 points MCP users to the CLI.
-
-A project keeping the AI Assistant package alongside the CLI needs
-it at **2.20.0-pre.2 or later**: earlier versions conflict with the CLI or crash
-the CoreCLR Editor. Check the version in `Packages/manifest.json` before
-diagnosing anything else about a broken connection.

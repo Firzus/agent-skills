@@ -36,13 +36,14 @@ Use a disposable project, never the user's game:
 
 ## Protocol
 
-Before each run, with `<Game>` being `DodgeGame` or `RuinsGame`:
+Before each run, with `<Game>` being `DodgeGame` or `RuinsGame` and
+`<skill>` this skill's folder:
 
 ```bash
 unity command editor.playmode stop --project-path <fixture>
 unity command editor.playmode start --project-path <fixture>
 unity command editor status --project-path <fixture>   # playerLoopTicking: true
-python scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>.Instance.Observe()" --fps 50 --record <frames>/<run> [--adapter benchmark/ruins_adapter.cs]
+python <skill>/scripts/turn.py install --project <fixture> --observe "PlayFixture.<Game>.Instance.Observe()" --fps 50 --record <frames>/<run> [--adapter <skill>/benchmark/ruins_adapter.cs]
 unity command eval --project-path <fixture> --code "PlayFixture.<Game>.Instance.Restart(); return 0;"
 ```
 
@@ -62,8 +63,8 @@ option is `serviceTier`: `priority` (speed) or `default`.
 
 Afterwards:
 
-- `python benchmark/stats.py <logs>` prints one line per run (fields below);
-- `python scripts/video.py <frames>/<run> <run>.mp4 --log <logs>/<run>.jsonl --fps 50 --title "<configuration>"`
+- `python <skill>/benchmark/stats.py <logs>` prints one line per run (fields below);
+- `python <skill>/scripts/video.py <frames>/<run> <run>.mp4 --log <logs>/<run>.jsonl --fps 50 --title "<configuration>"`
   films the run in game time, with each turn's controls burned in.
 
 | Field | Meaning |

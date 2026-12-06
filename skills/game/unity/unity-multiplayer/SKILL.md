@@ -158,11 +158,13 @@ Framework and the engine's Multiplayer modules. Each developer's local player
 run mode is stored per developer, not in the shared scenario asset.
 
 Start virtual players from a Play Mode scenario, through `unity command`:
-`editor.playmode create_scenario`, `set_active_scenario`, `add_player --type
-clone` (three clones at most), then `start_scenario`, which enters Play Mode
-itself: settle whose Editor it runs in as
-[unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for) describes. Clones launch asynchronously: poll `get_scenario_status` until each
-player is `reachable`, and send a command to one with
+`editor.playmode create_scenario`, `editor.playmode set_active_scenario`,
+`editor.playmode add_player --type clone` (three clones at most), then
+`editor.playmode start_scenario`, which enters Play Mode itself: settle whose Editor it runs in as
+[unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for) describes.
+Clones launch asynchronously: poll `editor.playmode get_scenario_status` until
+each player is `reachable`, within a total time limit, then report the players
+still missing. Send a command to one with
 `unity command --instance <name>`. When the project's Pipeline lacks these
 commands, ask the user to tick the players in the Multiplayer Play Mode window.
 

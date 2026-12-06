@@ -94,8 +94,8 @@ run will ask to save, then start it.
    `testAssemblies`; `unity command test list` gives each assembly's mode.
 2. Run each affected assembly with
    `unity command test run --mode <editor|playmode> --filter <assembly> --filter_type assembly --async_tests true`.
-   A synchronous run fails when the CLI's 30-second command timeout expires,
-   and its results are lost.
+   A synchronous run fails when the command's timeout expires, and its results
+   are lost.
 3. Poll `unity command test status`. Until the new run reports `running`, it
    still returns the previous run's result, such as a total of 0 or another
    fixture's results: wait for `running` before treating `completed` as this
@@ -158,9 +158,10 @@ agrees, and only after looking for unsaved work in all three places:
 
 When something is unsaved, ask the user whether to save it or discard it. After
 saving, check again, then close with `unity close . --if-saved`, which refuses
-while a scene is unsaved but does not check other assets. Use plain `unity close .`, which saves nothing, only when the
-user agreed to discard. A normal close ends the
-background task on its own; stop the task only when the close fails.
+while a scene is unsaved but does not check other assets. Use plain
+`unity close .`, which saves nothing, only when the user agreed to discard. A
+normal close ends the background task on its own; stop the task only when the
+close fails.
 
 ## An Editor opened for the agent
 

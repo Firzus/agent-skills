@@ -60,6 +60,7 @@ problem.
 
 - Compare captures with **Profile Analyzer**; chase memory with **Memory Profiler** snapshots.
 - For rendering-side instrumentation — Render Graph Viewer, Rendering Statistics — see the [unity-rendering](../unity-rendering/SKILL.md) skill.
+- To match a symptom to its likely causes, see [diagnosis.md](../unity-performance/references/diagnosis.md); for measuring on a device, see [performance.md](./performance.md).
 
 ## Allocations
 

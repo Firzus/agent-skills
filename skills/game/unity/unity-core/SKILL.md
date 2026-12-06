@@ -104,9 +104,9 @@ installed, say which one is missing and work from the rows above.
 ## Review pass
 
 Read changed code against every row of the default stack, then account for each
-line below — name the file and line where it holds, or fix it:
+line of the checklist: name the file and line where it holds, or fix it.
 
-Several rows are conditional: they bind only when the change performs the
+Several lines are conditional: they bind only when the change performs the
 operation they describe. "Not applicable, this change does not do that" is a
 complete answer, and the right one. Test the condition, never the presence of a
 token — and never infer the rule from how many neighbouring files show the same
@@ -114,14 +114,14 @@ pattern, since copy-paste propagates a mistake as reliably as a convention.
 
 ```
 - [ ] Statics reset through `[AutoStaticsCleanup]` or a lifecycle hook, so entering Play Mode twice behaves identically
-- [ ] Every Awaitable carries a CancellationToken scoped to its component
+- [ ] Every Awaitable call that accepts a CancellationToken gets one scoped to its component
 - [ ] Every CancellationTokenSource this change creates, linked ones included, is disposed by its owner
 - [ ] Assets load through Addressables, and every handle is released or bound to a lifetime token
 - [ ] Update() free of allocation, GetComponent, Find*, and LINQ
 - [ ] Runtime spawns come from a pool
 - [ ] No runtime ParticleSystem.Simulate fast-forwards a Noise system by seconds
 - [ ] Object identity flows through EntityId
-- [ ] Player-facing strings come from Localization tables
+- [ ] In a game shipped in several languages, player-facing strings come from Localization tables
 - [ ] [SerializeField] on fields only ([field: SerializeField] for properties)
 - [ ] Logic sits in plain C# in its own asmdef, covered by edit-mode tests
 - [ ] Renamed assets moved with their .meta, via git mv

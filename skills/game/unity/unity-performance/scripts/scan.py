@@ -514,7 +514,7 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
                 if context == "init" and resumes:
                     context = "other"
                 level, reason = override_level(config, rule.id, rule.level, rel, context)
-                if rule.scope == "frame" and context == "init" and reason is None and LEVEL_RANK[level] > LEVEL_RANK["Info"]:
+                if rule.scope == "frame" and context == "init" and LEVEL_RANK[level] > LEVEL_RANK["Info"]:
                     level, reason = "Info", "runs at initialization, not per frame"
                 if level == "Skip":
                     overridden[rule.id] = overridden.get(rule.id, 0) + 1
@@ -670,11 +670,11 @@ def render_markdown(project: Path, mode: str, result: dict, env: dict, rules: li
         out.append("")
     out.append("## ABSENT rules with no match in the project")
     out.append("")
-    out.append(", ".join(f"{rid} {by_id[rid].title}" for rid in result["absent"]) or "None.")
+    out.append(", ".join(f"{rid} {by_id[rid].title} (rules/{by_id[rid].file})" for rid in result["absent"]) or "None.")
     out.append("")
     out.append("## MANUAL rules for the touched file types")
     out.append("")
-    out.append(", ".join(f"{rid} {by_id[rid].title}" for rid in result["manual"]) or "None.")
+    out.append(", ".join(f"{rid} {by_id[rid].title} (rules/{by_id[rid].file})" for rid in result["manual"]) or "None.")
     out.append("")
     out.append("## Editor audit")
     out.append("")

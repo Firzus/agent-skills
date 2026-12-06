@@ -173,7 +173,8 @@ per-item loops, repaints, and per-test setup.
 
 ## Editor code placement
 
-Editor code lives under `Editor/` folders or Editor asmdefs, and the runtime
+Editor code lives in an Editor asmdef; a bare `Editor/` folder is enough only in
+a project without asmdefs. The runtime
 types it edits stay in runtime assemblies — see
 [project-structure.md](../unity-core/project-structure.md). A tool meant to be reused ships
 as a UPM package with that split already in place.
