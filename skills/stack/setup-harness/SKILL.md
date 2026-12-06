@@ -14,14 +14,15 @@ user selects, through that harness's own personal instruction file or setting.
 1. **The user approves the exact text.** These instructions steer every later
    session, so nothing is written before the user has seen the resulting text or
    diff and its destination.
-2. **Only the approved destinations change.** Configuration, overrides, other
-   rules, and built-in system prompts stay as they are: report a conflict there
-   instead of fixing it.
+2. **Only the policy text changes.** With approval, it can be added, updated, or
+   removed in any personal instruction file. Configuration, other instructions,
+   and built-in system prompts stay as they are: report a conflict there and leave
+   it to the user.
 3. **No backups.** Create no copy of a previous version, and say so before
    approval: undoing a change takes a new reviewed edit.
-4. **A session should load the policy once.** Some harnesses also read another
-   harness's file. Two copies cost context, and they contradict each other once
-   only one is updated.
+4. **Every session loads the current policy, once when possible.** Some harnesses
+   also read another harness's file. Two copies cost context, and they contradict
+   each other once only one is updated.
 
 ## 1. Select the destinations
 
@@ -39,7 +40,7 @@ a separate destination.
 Read every destination and the sources its section says to inspect. A file you
 cannot read is unknown, not absent: ask for access or for its text. When a
 destination is a link, or imports the file that holds the policy, that real file
-is the destination: name it, with the other profiles or harnesses that read it.
+is the destination.
 
 Unless the request gives them, ask for the language of conversation and reports,
 and the language of code, comments, and Git text. Offer those of an installed
@@ -50,52 +51,50 @@ choice, or is pending with its reason.
 
 ## 2. Propose and get approval
 
-Fill the template's two language placeholders, then prepare each destination:
+Fill the template's two language placeholders. In a file without the policy, add
+it. In a file that has it, replace it with the new text; an installed line that
+differs may be an older template or the user's own edit, and the file does not say
+which, so point out that the user can keep any line the diff changes or drops.
 
-- **No policy yet:** add the policy and keep the existing instructions.
-- **Policy already installed:** replace its text with the template's and keep
-  everything outside it. An installed line that differs may be an older template
-  or the user's own edit, and the file does not say which: list each line the
-  update would change or drop, so the user can keep it.
+Then work out which files holding the policy each harness will load, for the
+selected harnesses and for those that also read a file you change. Propose the
+smallest set of changes that satisfies principle 4 for all of them. Depending on
+the case, it:
 
-Point out any instruction kept in the file that contradicts the policy, and let
-the user choose.
+- includes a file outside the selection that holds an older copy;
+- adds no copy to a harness that always gets the policy from another file. An
+  import counts only for a harness that expands it: Claude Code and Antigravity
+  do;
+- removes a second copy that no session needs: only the policy text, or the whole
+  file when nothing else is in it.
 
-Then check which copies of the policy each harness would load once everything is
-written, for the selected harnesses and those that also read a destination:
+Show each change in a code block, as the complete text of a new file or the diff of
+an existing one, with its path and:
 
-- **No copy of its own, and every session gets the policy from another file:**
-  recommend adding none.
-- **Two copies in the same session:** recommend removing one, unless some sessions
-  load only that one.
+- every other harness, profile, or device it reaches;
+- any source that will skip, override, or contradict the policy;
+- any instructions a harness will stop loading.
 
-Every copy these harnesses still load must match the approved text: when one is
-outside the selection, propose adding it.
-
-Show the complete text of a new file, or the diff of an existing one, in a code
-block, with its destination, every other harness or device the change reaches,
-and any source that will override it.
-
-**Done:** the user approved the text for each destination to write. A declined or
-unanswered destination stays unchanged, and the approved ones can proceed.
+**Done:** the user approved each change to make. A declined or unanswered one is
+not made, and the others can proceed. When a declined or failed change leaves a
+selected harness without the current policy, propose another way to give it.
 
 ## 3. Write and verify
 
-Re-read each destination just before writing; if it changed since the proposal,
-propose again. Write the approved text, then compare the result with it. Remove a
-copy only once the one that replaces it is in place; if that one was declined or
-failed, propose again for the harness that relied on it.
+Re-read each file just before writing; if it changed since the proposal, propose
+again. Write the approved text, then compare the result with it. Remove a copy
+last, once the one that replaces it is in place.
 
-When you cannot write to a destination, give the user the approved text and where
-to put it, and report it as pending until they confirm. After a failed write,
-check what the destination now contains before retrying, and leave the
-destinations that succeeded in place.
+When you cannot write to a file or setting, give the user the approved text and
+where to put it, and report it as pending until they confirm. After a failed write,
+check what the file now contains before retrying, and leave the changes that
+succeeded in place.
 
 A written file, or an agent saying it sees the policy, does not prove that it
 loads. Ask the user to run the check from the harness's section, or run it
 yourself with their permission, after the write and in the environment and
 profile that were configured.
 
-**Done:** the report gives, per destination, whether it was created, updated,
+**Done:** the report gives, per file or setting, whether it was created, updated,
 removed, unchanged, or pending, whether loading was verified, and any conflict
 left in place.

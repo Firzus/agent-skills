@@ -1,9 +1,9 @@
 # Native destinations
 
 Read the sections of the selected harnesses, of any other harness whose file you
-propose to change, and of those named under their **Also read by**. When a client
-behaves differently from what its section says, its current official documentation
-wins.
+propose to change, and of those named under their **Also read by**. What a client is
+seen to load wins over its section; otherwise its current official documentation
+does.
 
 ## Codex
 
@@ -65,13 +65,15 @@ guide the terminal client installs in `~/.grok/docs/user-guide/`.
   configuration directory: `CLAUDE_CONFIG_DIR` or, by default, `~/.claude`.
 - **Inspect:**
   - `rules/` in the same directory, and the files `CLAUDE.md` imports.
-  - For a profile outside `~/.claude`, `~/.claude/CLAUDE.md` too: Claude Code also
-    loads it, as a project file, but only in projects under the home directory.
+  - For a profile outside `~/.claude`, `~/.claude/CLAUDE.md` too: in projects under
+    the home directory, Claude Code also loads it, as a project file (observed, not
+    documented).
   - Settings: `claudeMdExcludes` can skip the file, and under `pluginConfigs`,
-    `instructionFiles` set to `managed-only` does.
-- **Also read by:** for `~/.claude/CLAUDE.md` only, OpenCode when it has no global
-  `AGENTS.md`, and the Grok Build terminal client, which loads it beside its own
-  `~/.grok/AGENTS.md`.
+    `instructionFiles` set to `managed-only` does. So does the environment variable
+    `CLAUDE_CODE_DISABLE_CLAUDE_MDS`.
+- **Also read by:** for `~/.claude/CLAUDE.md` only, the other Claude Code profiles,
+  as above; OpenCode, when it has no global `AGENTS.md`; and the Grok Build terminal
+  client, beside its own file.
 - **Verify:** in a fresh session, `/context all` lists the file under **Memory files**.
 
 Sources: [instruction locations and loading](https://code.claude.com/docs/en/memory),
@@ -104,14 +106,16 @@ The app, the IDE, and the CLI share one destination.
 - **Inspect:** `~/.gemini/GEMINI.md`, `~/.gemini/config/AGENTS.md`,
   `~/.gemini/config/GEMINI.md`, and `~/.gemini/config/rules/*.md`, which load in
   addition to the destination (the IDE skips the two standalone files in
-  `config/`); the files they include with `@[label](path)`; and
-  `~/.gemini/config/rules.json`, which can add or hide rules.
-- **Limits:** a file is cut beyond 24,000 bytes, includes counted. All global and always-on rules
-  share 20,000 tokens; beyond that, some are replaced by pointers to their files.
-  Report a proposal that comes close to either limit.
+  `config/`); the rules of plugins in `~/.gemini/config/plugins/`, for the CLI; the
+  files these include with `@[label](path)`; and `~/.gemini/config/rules.json`, which
+  can add or hide rules.
+- **Limits:** a file is cut beyond 24,000 bytes, includes counted. All global and
+  always-on rules share 20,000 tokens; beyond that, some are replaced by pointers
+  to their files. Report a proposal that comes close to either limit.
 - **Verify:** in the app, **Customizations > Installed > Skills & Rules**, filtered
-  on **Rules**; in the IDE, **Customizations > Rules**; in the CLI, `/context` lists
-  system files by path. Where the file is not listed, loading stays unverified.
+  on **Rules**, where the **Global** badge of a `user_global` entry shows its path;
+  in the IDE, **Customizations > Rules**; in the CLI, `/context` lists system files by
+  path. Where the file is not listed, loading stays unverified.
 
 Sources: [rules](https://antigravity.google/docs/rules),
 [customization discovery](https://antigravity.google/docs/customization-discovery),
