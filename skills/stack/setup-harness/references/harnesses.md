@@ -18,7 +18,7 @@ The app, the IDE extension, and the CLI share one destination per Codex home.
     say whether the global file counts, so report a file that takes a large
     share of it.
 - **Verify:** start `codex -c log_dir=<temporary folder>` and look for the file in
-  that folder's `codex-tui.log`.
+  that folder's `codex-tui.log`. Without the CLI, loading stays unverified.
 
 Sources: [instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md),
 [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference),
@@ -43,10 +43,11 @@ the user works in.
 
 - **Destination:** `<grok-home>/AGENTS.md`, where the Grok home is `GROK_HOME` or,
   by default, `~/.grok`.
-- **Inspect:** `~/.claude/CLAUDE.md` and `~/.cursor/AGENTS.md`, which it also loads
-  unless `agents` is off under `[compat.claude]` or `[compat.cursor]` in its
-  `config.toml`. When one of them already holds the policy, recommend leaving this
-  destination unwritten.
+- **Inspect:** the Grok home, `~/.claude`, and `~/.cursor`. It loads every
+  `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, and `CLAUDE.local.md` found there, together.
+  The last two folders can be turned off by an environment variable, by `agents`
+  under `[compat.claude]` or `[compat.cursor]` in `config.toml`, or remotely:
+  `grok inspect` shows the resulting state.
 - **Verify:** `grok inspect` lists each loaded file.
 
 Sources: [desktop rules](https://docs.grok.com/build/agents-window/rules),
@@ -60,16 +61,17 @@ guide the terminal client installs in `~/.grok/docs/user-guide/`.
   configuration directory: `CLAUDE_CONFIG_DIR` or, by default, `~/.claude`.
 - **Inspect:**
   - `rules/` in the same directory, and the files `CLAUDE.md` imports.
-  - For a profile outside `~/.claude`, `~/.claude/CLAUDE.md` too: in a project
-    under the home directory, Claude Code also loads it, as a project file.
-    Report the double loading, and offer to update both so they do not diverge.
-  - User and managed settings: `claudeMdExcludes` can skip the file, and
+  - For a profile outside `~/.claude`, `~/.claude/CLAUDE.md` too: Claude Code also
+    loads it, as a project file, but only in projects under the home directory.
+  - Settings: `claudeMdExcludes` can skip the file, and under `pluginConfigs`,
     `instructionFiles` set to `managed-only` does.
-- **Also read by:** OpenCode, when it has no global `AGENTS.md`, and the Grok Build
-  terminal client. Both read only `~/.claude/CLAUDE.md`.
+- **Also read by:** for `~/.claude/CLAUDE.md` only, OpenCode when it has no global
+  `AGENTS.md`, and the Grok Build terminal client, which loads it beside its own
+  `~/.grok/AGENTS.md`.
 - **Verify:** `/context all` lists the file under **Memory files**.
 
-Source: [instruction locations and loading](https://code.claude.com/docs/en/memory).
+Sources: [instruction locations and loading](https://code.claude.com/docs/en/memory),
+[environment variables](https://code.claude.com/docs/en/env-vars).
 
 ## OpenCode
 
@@ -77,9 +79,8 @@ Source: [instruction locations and loading](https://code.claude.com/docs/en/memo
 - **Inspect:**
   - `~/.claude/CLAUDE.md`, which OpenCode reads only while the destination does
     not exist. Creating the destination stops that, so tell the user which of its
-    instructions OpenCode would lose. When it already holds the policy, recommend
-    leaving the destination uncreated, unless `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT`
-    or `OPENCODE_DISABLE_CLAUDE_CODE` turns that reading off.
+    instructions OpenCode would lose. `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` or
+    `OPENCODE_DISABLE_CLAUDE_CODE` also stops it.
   - The `instructions` array of the global `opencode.json` or `opencode.jsonc`,
     which can load a second copy.
 - **Verify:** the documentation names no list of loaded files, so loading stays

@@ -1,6 +1,6 @@
 ---
 name: setup-harness
-description: Use when installing or updating your personal operating policy in the global instructions of Codex, Grok Build (formerly Cursor), Claude Code, OpenCode, or Antigravity. Not for a project's AGENTS.md or rules.
+description: Use when installing or updating your personal operating policy in the global instructions of Codex, Grok Build (formerly Cursor), Claude Code, OpenCode, Antigravity, or another coding agent. Not for a project's AGENTS.md or rules.
 disable-model-invocation: true
 ---
 
@@ -37,12 +37,12 @@ destination.
 
 Read every destination and the sources its section says to inspect. A file you
 cannot read is unknown, not absent: ask for access or for its text. When a
-destination is a link, or only imports another file, the real file is the
-destination: name it, with the other profiles or harnesses that read it.
+destination is a link, or imports the file that holds the policy, that real file
+is the destination: name it, with the other profiles or harnesses that read it.
 
-Ask for the language of conversation and reports, and the language of code,
-comments, and Git text. Offer those of an installed policy as the default; the
-language of this chat is not an answer.
+Unless the request gives them, ask for the language of conversation and reports,
+and the language of code, comments, and Git text. Offer those of an installed
+policy as the default; the language of this chat is not an answer.
 
 **Done:** each destination has a known path, current content, and language
 choice, or is pending with its reason.
@@ -51,16 +51,27 @@ choice, or is pending with its reason.
 
 Fill the template's two language placeholders, then prepare each destination:
 
-- **No policy yet:** add the policy and keep the existing instructions. Point out
-  any that contradict it and let the user choose.
+- **No policy yet:** add the policy and keep the existing instructions.
 - **Policy already installed:** replace its text with the template's and keep
   everything outside it. An installed line that differs may be an older template
   or the user's own edit, and the file does not say which: list each line the
   update would change or drop, so the user can keep it.
 
-Show the complete text of a new file, or the diff of an existing one, with its
-destination, every other harness or device the change reaches, and any source
-that will override or duplicate it.
+Point out any instruction kept in the file that contradicts the policy, and let
+the user choose.
+
+Then check which copies of the policy each harness would load once everything is
+written, for the selected harnesses and those that also read a destination:
+
+- **No copy of its own, and every session gets the policy from another file:**
+  recommend adding none.
+- **Two copies in the same session:** recommend removing one, unless some sessions
+  load only that one. Copies that stay are updated together, so propose adding to
+  the selection any that is outside it.
+
+Show the complete text of a new file, or the diff of an existing one, in a code
+block, with its destination, every other harness or device the change reaches,
+and any source that will override it.
 
 **Done:** the user approved the text for each destination to write. A declined or
 unanswered destination stays unchanged, and the approved ones can proceed.
@@ -77,8 +88,8 @@ destinations that succeeded in place.
 
 Only a fresh session shows that the instructions load. Ask the user to start one
 and run the check from the harness's section, or run it yourself with their
-permission. A written file, or an agent saying it sees the policy, does not prove
-loading.
+permission, in the environment and with the profile that were configured. A
+written file, or an agent saying it sees the policy, does not prove loading.
 
 **Done:** the report gives, per destination, whether it was created, updated,
 unchanged, or pending, whether loading was verified, and any conflict left in
