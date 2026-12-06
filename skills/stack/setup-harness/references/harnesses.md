@@ -1,8 +1,9 @@
 # Native destinations
 
-Read only the sections of the selected harnesses, and of those named under their
-**Also read by**. When a client behaves differently from what its section says, its
-current official documentation wins.
+Read the sections of the selected harnesses, of any other harness whose file you
+propose to change, and of those named under their **Also read by**. When a client
+behaves differently from what its section says, its current official documentation
+wins.
 
 ## Codex
 
@@ -35,8 +36,9 @@ the user works in.
 - **Destination:** User Rules, in **Customize > Rules**. They belong to the
   account, so a change reaches every machine signed in to it.
 - **Inspect:** the current User Rules, through UI access or text the user
-  supplies, and the files in `~/.cursor/rules`. The documentation does not say
-  when those files load, so do not install the policy there.
+  supplies; the Team Rules shown beside them, which take precedence; and the files
+  in `~/.cursor/rules`. The documentation does not say when those files load, so do
+  not install the policy there.
 - **Verify:** **Customize > Rules** shows that the rule is saved, not that a
   session loaded it, so loading stays unverified.
 
@@ -50,7 +52,7 @@ the user works in.
   The last two folders can be turned off by an environment variable, by `agents`
   under `[compat.claude]` or `[compat.cursor]` in `config.toml`, or remotely:
   `grok inspect` shows the resulting state.
-- **Verify:** `grok inspect` lists each loaded file.
+- **Verify:** `grok inspect`, run from the shell, lists each loaded file.
 
 Sources: [desktop rules](https://docs.grok.com/build/agents-window/rules),
 [where rules are stored](https://docs.grok.com/build/agents-window/help/customization/rules),
@@ -70,7 +72,7 @@ guide the terminal client installs in `~/.grok/docs/user-guide/`.
 - **Also read by:** for `~/.claude/CLAUDE.md` only, OpenCode when it has no global
   `AGENTS.md`, and the Grok Build terminal client, which loads it beside its own
   `~/.grok/AGENTS.md`.
-- **Verify:** `/context all` lists the file under **Memory files**.
+- **Verify:** in a fresh session, `/context all` lists the file under **Memory files**.
 
 Sources: [instruction locations and loading](https://code.claude.com/docs/en/memory),
 [environment variables](https://code.claude.com/docs/en/env-vars).
@@ -89,8 +91,9 @@ Sources: [instruction locations and loading](https://code.claude.com/docs/en/mem
 - **Verify:** the documentation names no list of loaded files, so loading stays
   unverified.
 
-Sources: [rules](https://opencode.ai/docs/rules/),
-[configuration](https://opencode.ai/docs/config/).
+Sources: [instructions](https://opencode.ai/docs/instructions/),
+[configuration](https://opencode.ai/docs/config/),
+[CLI](https://opencode.ai/docs/cli/).
 
 ## Antigravity
 
@@ -107,8 +110,10 @@ The app, the IDE, and the CLI share one destination.
   share 20,000 tokens; beyond that, some are replaced by pointers to their files.
   Report a proposal that comes close to either limit.
 - **Verify:** in the app, **Customizations > Installed > Skills & Rules**, filtered
-  on **Rules**; in the IDE, **Customizations > Rules**. The CLI documents no list,
-  so its loading stays unverified.
+  on **Rules**; in the IDE, **Customizations > Rules**; in the CLI, `/context` lists
+  system files by path. Where the file is not listed, loading stays unverified.
 
 Sources: [rules](https://antigravity.google/docs/rules),
+[customization discovery](https://antigravity.google/docs/customization-discovery),
+[`/context`](https://antigravity.google/docs/cli/commands/context/),
 [Gemini CLI migration](https://antigravity.google/docs/cli/gcli-migration/).

@@ -181,7 +181,7 @@ creates no backups. Existing unrelated instructions are preserved.
 | Grok Build (terminal client) | `AGENTS.md` in `GROK_HOME` (default `~/.grok`) |
 | Claude Code | `CLAUDE.md` in each profile's `CLAUDE_CONFIG_DIR` (default `~/.claude`) |
 | OpenCode | `~/.config/opencode/AGENTS.md` |
-| Antigravity (app, IDE, and CLI) | `~/.gemini/AGENTS.md`; `~/.gemini/GEMINI.md`, shared with Gemini CLI, stays untouched |
+| Antigravity (app, IDE, and CLI) | `~/.gemini/AGENTS.md`; not `~/.gemini/GEMINI.md`, which Gemini CLI also reads |
 
 See the [native destinations](./skills/stack/setup-harness/references/harnesses.md)
 for loading limits, and review the

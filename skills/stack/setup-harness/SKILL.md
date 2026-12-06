@@ -91,10 +91,10 @@ to put it, and report it as pending until they confirm. After a failed write,
 check what the destination now contains before retrying, and leave the
 destinations that succeeded in place.
 
-Only a fresh session shows that the instructions load. Ask the user to start one
-and run the check from the harness's section, or run it yourself with their
-permission, in the environment and with the profile that were configured. A
-written file, or an agent saying it sees the policy, does not prove loading.
+A written file, or an agent saying it sees the policy, does not prove that it
+loads. Ask the user to run the check from the harness's section, or run it
+yourself with their permission, after the write and in the environment and
+profile that were configured.
 
 **Done:** the report gives, per destination, whether it was created, updated,
 removed, unchanged, or pending, whether loading was verified, and any conflict
