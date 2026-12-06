@@ -1,7 +1,8 @@
 # Native destinations
 
-Read only the sections of the selected harnesses. When a client behaves
-differently from what its section says, its current official documentation wins.
+Read only the sections of the selected harnesses, and of those named under their
+**Also read by**. When a client behaves differently from what its section says, its
+current official documentation wins.
 
 ## Codex
 
@@ -12,11 +13,11 @@ The app, the IDE extension, and the CLI share one destination per Codex home.
 - **Inspect:**
   - `AGENTS.override.md` in the same folder: when it is not empty, Codex reads it
     instead of `AGENTS.md`.
-  - `config.toml` and any launch override: `model_instructions_file` and
+  - `config.toml`, the `<name>.config.toml` profiles beside it, which share this
+    destination, and any launch override: `model_instructions_file` and
     `developer_instructions` can contradict the policy. `project_doc_max_bytes`
     (32 KiB by default) caps the instructions loaded; the documentation does not
-    say whether the global file counts, so report a file that takes a large
-    share of it.
+    say whether the global file counts, so report a file above half of it.
 - **Verify:** start `codex -c log_dir=<temporary folder>` and look for the file in
   that folder's `codex-tui.log`. Without the CLI, loading stays unverified.
 
@@ -36,15 +37,16 @@ the user works in.
 - **Inspect:** the current User Rules, through UI access or text the user
   supplies, and the files in `~/.cursor/rules`. The documentation does not say
   when those files load, so do not install the policy there.
-- **Verify:** the documentation names no list of loaded User Rules, so loading
-  stays unverified.
+- **Verify:** **Customize > Rules** shows that the rule is saved, not that a
+  session loaded it, so loading stays unverified.
 
 ### Terminal client
 
 - **Destination:** `<grok-home>/AGENTS.md`, where the Grok home is `GROK_HOME` or,
   by default, `~/.grok`.
 - **Inspect:** the Grok home, `~/.claude`, and `~/.cursor`. It loads every
-  `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, and `CLAUDE.local.md` found there, together.
+  `AGENTS.md`, `Agents.md`, `AGENT.md`, `CLAUDE.md`, `Claude.md`, and
+  `CLAUDE.local.md` found there, together.
   The last two folders can be turned off by an environment variable, by `agents`
   under `[compat.claude]` or `[compat.cursor]` in `config.toml`, or remotely:
   `grok inspect` shows the resulting state.
@@ -75,7 +77,8 @@ Sources: [instruction locations and loading](https://code.claude.com/docs/en/mem
 
 ## OpenCode
 
-- **Destination:** `~/.config/opencode/AGENTS.md`.
+- **Destination:** `~/.config/opencode/AGENTS.md`. With the CLI,
+  `opencode debug paths config` confirms the folder.
 - **Inspect:**
   - `~/.claude/CLAUDE.md`, which OpenCode reads only while the destination does
     not exist. Creating the destination stops that, so tell the user which of its
@@ -98,8 +101,9 @@ The app, the IDE, and the CLI share one destination.
 - **Inspect:** `~/.gemini/GEMINI.md`, `~/.gemini/config/AGENTS.md`,
   `~/.gemini/config/GEMINI.md`, and `~/.gemini/config/rules/*.md`, which load in
   addition to the destination (the IDE skips the two standalone files in
-  `config/`).
-- **Limits:** a file is cut beyond 24,000 bytes. All global and always-on rules
+  `config/`); the files they include with `@[label](path)`; and
+  `~/.gemini/config/rules.json`, which can add or hide rules.
+- **Limits:** a file is cut beyond 24,000 bytes, includes counted. All global and always-on rules
   share 20,000 tokens; beyond that, some are replaced by pointers to their files.
   Report a proposal that comes close to either limit.
 - **Verify:** in the app, **Customizations > Installed > Skills & Rules**, filtered

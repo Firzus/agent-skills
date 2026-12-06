@@ -31,9 +31,10 @@ in [native destinations](references/harnesses.md) to find its destination, what
 else loads beside it, and how to verify it. For an unlisted harness, find the
 destination in its official documentation, or leave it pending.
 
-A harness can have several profiles, and a machine several environments such as
-WSL. When more than one exists, ask which to configure; each is a separate
-destination.
+A harness can have several profiles, each with its own configuration folder, and
+a machine several environments such as WSL. The current session shows only one:
+look for sibling folders and launch aliases, then ask which to configure. Each is
+a separate destination.
 
 Read every destination and the sources its section says to inspect. A file you
 cannot read is unknown, not absent: ask for access or for its text. When a
@@ -66,8 +67,10 @@ written, for the selected harnesses and those that also read a destination:
 - **No copy of its own, and every session gets the policy from another file:**
   recommend adding none.
 - **Two copies in the same session:** recommend removing one, unless some sessions
-  load only that one. Copies that stay are updated together, so propose adding to
-  the selection any that is outside it.
+  load only that one.
+
+Every copy these harnesses still load must match the approved text: when one is
+outside the selection, propose adding it.
 
 Show the complete text of a new file, or the diff of an existing one, in a code
 block, with its destination, every other harness or device the change reaches,
@@ -79,7 +82,9 @@ unanswered destination stays unchanged, and the approved ones can proceed.
 ## 3. Write and verify
 
 Re-read each destination just before writing; if it changed since the proposal,
-propose again. Write the approved text, then compare the result with it.
+propose again. Write the approved text, then compare the result with it. Remove a
+copy only once the one that replaces it is in place; if that one was declined or
+failed, propose again for the harness that relied on it.
 
 When you cannot write to a destination, give the user the approved text and where
 to put it, and report it as pending until they confirm. After a failed write,
@@ -92,5 +97,5 @@ permission, in the environment and with the profile that were configured. A
 written file, or an agent saying it sees the policy, does not prove loading.
 
 **Done:** the report gives, per destination, whether it was created, updated,
-unchanged, or pending, whether loading was verified, and any conflict left in
-place.
+removed, unchanged, or pending, whether loading was verified, and any conflict
+left in place.
