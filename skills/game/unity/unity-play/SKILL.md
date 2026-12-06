@@ -58,25 +58,27 @@ command discovery, and rules on whose Editor it is apply here.
 1. Settle which Editor to play in, as [unity-cli](../unity-cli/SKILL.md#choose-who-the-editor-is-for)
    describes. Entering Play Mode in the user's Editor needs their agreement:
    it interrupts what they are doing there.
-2. Check the prerequisites, before touching the game:
+2. Name the scene the session starts from. When it is not the open scene, open
+   it with `unity command scene open` once no open scene has unsaved changes.
+3. Check the prerequisites, before touching the game:
    - the host can run the [play model](#play-model) with its exact settings;
    - `com.unity.pipeline` installed and the readiness `eval` passing;
    - Input System active: `activeInputHandler` is `1` or `2` in
      `ProjectSettings/ProjectSettings.asset`;
    - Python 3 on PATH, for `scripts/turn.py`, and FFmpeg for a recorded
      session.
-3. Agree on the goal and a stop condition: what counts as success, and a turn
+4. Agree on the goal and a stop condition: what counts as success, and a turn
    budget after which the agent stops and reports.
-4. Choose the observation, a C# expression evaluated after every turn:
+5. Choose the observation, a C# expression evaluated after every turn:
    - a method the game already exposes for this, when one exists;
    - otherwise an expression that reads only what the goal needs, for example
      `UnityEngine.Object.FindAnyObjectByType<MyGame.Player>().transform.position.ToString()`.
    Keep it under about 1 KB, with positions rounded and the units and rules
    the model needs to decide. A string starting with `{` or `[` is passed
    through as JSON; any other value is returned as a JSON string.
-5. Read the game's bindings (input actions asset or input code) to learn which
+6. Read the game's bindings (input actions asset or input code) to learn which
    keys do what. Input System key names: `W`, `Space`, `LeftArrow`, `Enter`.
-6. For a game where the player moves forward and turns with the mouse, write
+7. For a game where the player moves forward and turns with the mouse, write
    the skill adapter, a C# file of assignments run inside the driver
    ([example](./benchmark/ruins_adapter.cs)). For other control schemes, skip
    it and play with controls turns.
@@ -137,12 +139,15 @@ finds a faster configuration that still wins every run, change it here.
 
 Hand [Turns](#turns) to a subagent on the play model, with exactly these
 settings. Give it the goal, the turn budget, the exact turn command with
-`--project` and `--log <file>` (outside the project), the key map, and what the
-observation fields mean. Allow it only
+`--project` and `--log <file>` (outside the project), the key map, what the
+observation fields mean, and the target ids, or that no adapter is installed and
+it plays with controls turns only. Allow it only
 the turn command: no file edit, no other Unity command, no subagent. Ask for
 the outcome, turns, and failures in one line. When the host
 cannot run that model with these settings, stop and report it; play on another
-model only if the user then asks for it. To compare models on a new release, follow [benchmark.md](./benchmark.md).
+model only if the user then asks for it. When it returns `stalled`, check
+`editor status` and the Console; when it returns a C# exception, fix the
+observation or the adapter and run `install` again. To compare models on a new release, follow [benchmark.md](./benchmark.md).
 
 ### Turns
 
@@ -167,7 +172,7 @@ was missing from the start), on `timeout` when it reaches `max frames` (600 by d
 on `stalled` when no frame advanced for 20 s. The reply is
 `{"event": ..., "frames": n, "frame": n, "obs": ...}`. After `blocked` or an
 unexpected event, read the observation and choose again, with a controls turn
-if needed; after `stalled`, check `editor status` and the Console first.
+if needed.
 
 A controls turn, for what no skill covers:
 
@@ -193,13 +198,12 @@ python <skill>/scripts/turn.py --project <project> '<controls>' <frames>
   twice in a row attacks twice, and a held movement key loses one frame. Such
   a turn lasts at least 2 frames.
 - The reply is `{"frame": n, "obs": ...}`. `"stalled": true` means no frame
-  advanced for 20 s: check `editor status` and the Console before continuing.
+  advanced for 20 s.
 - Choose `<frames>`: a few near danger or for a precise movement, 30 to 60 to
   travel.
 
 Stop at the goal, at the turn budget, or after several turns without progress.
-A C# exception in the observation stops the turn with an error: fix the
-expression and run `install` again.
+Also stop on `stalled` or a C# exception, and return the message as is.
 
 **Done:** goal reached, or budget or stall reached with the last observation.
 
@@ -207,8 +211,11 @@ expression and run `install` again.
 
 1. Run `turn.py finish --project <project>`: it releases held input and
    restores the project's input settings, leaving the game paused.
-2. Stop Play Mode with `unity command editor.playmode stop`, unless the user
-   wants to look at the final state: Play Mode changes are discarded on exit.
+2. Stop Play Mode with `unity command editor.playmode stop --project-path
+   <project>`, unless the user wants to look at the final state: Play Mode
+   changes are discarded on exit. Then close an Editor opened for this session
+   as [unity-cli](../unity-cli/iteration.md#an-editor-opened-for-the-agent)
+   describes.
 3. For a recorded session, build the video with FFmpeg:
 
    ```bash

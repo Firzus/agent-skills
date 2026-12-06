@@ -294,6 +294,7 @@ def diff_targets(project: Path, base: str) -> tuple[dict[str, set[int] | None], 
     current = None
     line_no = 0
     for raw in git(project, "diff", "--relative", "--unified=0", "--no-color", "--no-ext-diff",
+                   "--src-prefix=a/", "--dst-prefix=b/",
                    "--diff-filter=d", merge_base).splitlines():
         if raw.startswith("+++ "):
             name = raw[4:].rstrip("\t")
@@ -548,7 +549,8 @@ def scan(project: Path, targets: dict[str, set[int] | None], rules: list[Rule], 
     touched = list(targets)
     manual = []
     for rule in (r for r in active if r.kind == "manual"):
-        matching = [t for t in touched if matches_files(t, rule.files)]
+        matching = [t for t in touched if matches_files(t, rule.files)
+                    and (rule.code == "any" or not t.endswith(".cs") or is_editor_path(t) == (rule.code == "editor"))]
         if any(not skipped_by_override(rule, t) for t in matching):
             manual.append(rule.id)
         elif matching:
@@ -687,6 +689,7 @@ def render_markdown(project: Path, mode: str, result: dict, env: dict, rules: li
     out.append("## Coverage (generated)")
     out.append("")
     total_hits = sum(result["hit_totals"].values())
+    out.append(f"- Files: {result['files_targeted']} targeted, {result['files_scanned']} scanned for patterns")
     out.append(f"- Rules: {result['rules_total']} loaded, {result['rules_active']} in scope")
     out.append(f"- Skipped by environment: {len(result['skipped_env'])} ({', '.join(result['skipped_env']) or 'none'})")
     out.append(f"- Skipped by override: {sum(result['overridden'].values())} hit(s) "

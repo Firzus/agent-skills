@@ -40,10 +40,13 @@ The user's Editor belongs to the user:
 
    On macOS, `location` is the `Unity.app` bundle; run
    `Unity.app/Contents/MacOS/Unity` inside it.
+   Set the task's time limit to the longest the harness allows: when it
+   expires, the harness can stop the task and the Editor with it.
 3. Prove readiness as [Connect to a running Editor](./SKILL.md#connect-to-a-running-editor) describes.
-4. Tell the user that the Editor is tied to this session: ending the session
-   or stopping the task can close it without saving, so they save their work
-   before they end the session.
+4. Tell the user that the Editor is tied to this session: ending the session,
+   stopping the task, or reaching its time limit can close it without saving.
+   Give them that limit, if there is one, and offer `unity open .` instead when
+   they plan to work longer: that Editor outlives the session.
 
 When the harness cannot run background tasks, open it with `unity open .`
 instead and tell the user it will outlive the session and that they close it
@@ -144,10 +147,18 @@ After the user reports, read the Console entries logged during the trial with
 
 At the end of the task, leave the Editor open: the user may still be working
 in it, and it closes with the session. Close it only when the user asks or
-agrees. Then, when `scene list_open` reports unsaved changes, ask the user
-whether to save them (`save_all`) or discard them. After saving, check
-`isDirty` again, and close with `unity close . --if-saved`, which refuses while a
-scene is unsaved. Use plain `unity close .`, which saves nothing, only when the
+agrees, and only after looking for unsaved work in all three places:
+
+- scenes, through `scene list_open`;
+- other assets, such as a material or a ScriptableObject, through an `eval` that
+  lists the loaded objects for which `EditorUtility.IsPersistent` and
+  `EditorUtility.IsDirty` are both true, with their `AssetDatabase.GetAssetPath`;
+- an open prefab, through `PrefabStageUtility.GetCurrentPrefabStage()` and its
+  scene's `isDirty`.
+
+When something is unsaved, ask the user whether to save it or discard it. After
+saving, check again, then close with `unity close . --if-saved`, which refuses
+while a scene is unsaved but does not check other assets. Use plain `unity close .`, which saves nothing, only when the
 user agreed to discard. A normal close ends the
 background task on its own; stop the task only when the close fails.
 
@@ -155,6 +166,6 @@ background task on its own; stop the task only when the close fails.
 
 An Editor the agent opened only for its own work, such as playing the game or a
 performance audit, would block the next headless run. When that work ends and
-the user has not started using the Editor, close it with
-`unity close . --if-saved`. When it refuses, or the user may be working in it,
-follow [End the trial](#end-the-trial).
+the user has not started using the Editor, run the unsaved-work checks of
+[End the trial](#end-the-trial), then close it with `unity close . --if-saved`.
+When something is unsaved, or the user may be working in it, ask first.

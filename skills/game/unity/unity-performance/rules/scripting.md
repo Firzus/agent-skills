@@ -184,7 +184,7 @@ Adapted from CyberAgent's unity-perf-review (MIT); see [NOTICE](../NOTICE.md).
 - When: -
 - Files: *.cs
 - Code: runtime
-- Check: `\b(Try)?GetComponents?(InChildren|InParent)?\s*(<|\(\s*typeof)`
+- Check: `\b(Try)?GetComponents?(InChildren|InParent)?\s*(<|\(\s*(typeof|out\b))`
 - Reason: Each call crosses into native code and searches the GameObject's component list by type; the plural forms also allocate an array.
 - Fix: Cache the reference in `Awake` or a serialized field. See [architecture.md](../../unity-core/architecture.md#allocations).
 - Source: [Unity Performance Tuning Bible](https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningBible)
