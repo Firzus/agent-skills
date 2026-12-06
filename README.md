@@ -176,14 +176,14 @@ creates no backups. Existing unrelated instructions are preserved.
 
 | Harness | Personal instruction destination |
 | --- | --- |
-| Codex (app and CLI) | One shared `AGENTS.md` per `CODEX_HOME` (default `~/.codex`) |
-| Cursor | User Rules in Customize > Rules; manual handoff if UI editing is unavailable |
-| Claude Code | `~/.claude/CLAUDE.md` |
+| Codex (app, IDE extension, and CLI) | One shared `AGENTS.md` per `CODEX_HOME` (default `~/.codex`) |
+| Grok Build, formerly Cursor (desktop app) | User Rules in Customize > Rules, synced with your account; manual handoff if UI editing is unavailable |
+| Grok Build (terminal client) | `AGENTS.md` in `GROK_HOME` (default `~/.grok`) |
+| Claude Code | `CLAUDE.md` in each profile's `CLAUDE_CONFIG_DIR` (default `~/.claude`) |
 | OpenCode | `~/.config/opencode/AGENTS.md` |
 | Antigravity (app, IDE, and CLI) | `~/.gemini/AGENTS.md`; `~/.gemini/GEMINI.md`, shared with Gemini CLI, stays untouched |
 
-Cursor's project `AGENTS.md` is not a global substitute. See the
-[native destinations](./skills/stack/setup-harness/references/harnesses.md)
+See the [native destinations](./skills/stack/setup-harness/references/harnesses.md)
 for loading limits, and review the
 [shared operating policy](./skills/stack/setup-harness/references/operating-policy.md)
 before running this skill.
