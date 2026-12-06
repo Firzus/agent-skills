@@ -1,106 +1,100 @@
 ---
 name: setup-harness
-description: Set up personal instructions for Codex (app and CLI), Cursor, Claude Code, OpenCode, or Antigravity, with reviewed content, native instruction loading, and no backups or system-prompt replacement.
+description: Use when installing or updating your personal operating policy in the global instructions of Codex, Grok Build (formerly Cursor), Claude Code, OpenCode, Antigravity, or another coding agent. Not for a project's AGENTS.md or rules.
 disable-model-invocation: true
 ---
 
 # Set up personal harness instructions
 
-Create or update personal instructions through each selected harness's native
-mechanism. Keep its built-in system prompt intact. This skill changes only the
-selected instruction destinations, leaving configuration and legacy files
-unchanged. It requires file-editing access for file targets; no installer or
-PowerShell dependency.
+Install the [policy template](references/operating-policy.md) in each harness the
+user selects, through that harness's own personal instruction file or setting.
 
-## 1. Select harnesses and languages
+## Principles
 
-Ask which harness or harnesses to configure. Offer Codex, Cursor, Claude Code,
-OpenCode, and Antigravity; reuse selections already explicit in this request
-rather than asking again. Codex is one choice covering the app and CLI, which share
-user instructions under the same `CODEX_HOME`; Antigravity is one choice covering
-its app, IDE, and CLI. The current host is not an implicit selection. Confirm the
-machine/profile when it affects the destination. Default to personal,
-cross-project scope.
+1. **The user approves the exact text.** These instructions steer every later
+   session, so nothing is written before the user has seen the resulting text or
+   diff and its destination.
+2. **Only the policy text changes.** With approval, it can be added, updated, or
+   removed in any personal instruction file. Configuration, other instructions,
+   and built-in system prompts stay as they are: report a conflict there and leave
+   it to the user.
+3. **No backups.** Create no copy of a previous version, and say so before
+   approval: undoing a change takes a new reviewed edit.
+4. **Every session loads the current policy, once when possible.** Some harnesses
+   also read another harness's file. Two copies cost context, and they contradict
+   each other once only one is updated.
 
-Ask for the languages used for conversation/reports and code/comments/Git text.
-One answer may cover both; reuse explicit choices
-made for this setup. Do not infer permanent preferences from the chat's language.
+## 1. Select the destinations
 
-For each selected harness, read its section in
-[native destinations](references/harnesses.md) to resolve supported loading and
-existing instruction conflicts. For an unlisted harness, verify its official
-documentation before proposing a destination.
-If its instruction mechanism is unknown, leave that harness pending while working
-on the others; do not invent a global `AGENTS.md` path.
+Ask which harnesses to configure, unless the request says so; the one running
+this skill is not selected by default. Read the section of each selected harness
+in [native destinations](references/harnesses.md) to find its destination, what
+else loads beside it, and how to verify it. For an unlisted harness, find the
+destination in its official documentation, or leave it pending.
 
-**Done:** selected harnesses, languages, scope, and exact destinations are known.
+A harness can have several profiles, each with its own configuration folder, and
+a machine several environments such as WSL. The current session shows only one:
+look for sibling folders and launch aliases, then ask which to configure. Each is
+a separate destination.
 
-## 2. Inspect and prepare the proposal
+Read every destination and the sources its section says to inspect. A file you
+cannot read is unknown, not absent: ask for access or for its text. When a
+destination is a link, or imports the file that holds the policy, that real file
+is the destination.
 
-1. Read each existing destination and relevant instruction sources. Preserve
-   unrelated content and identify conflicts instead of replacing whole files with
-   a template. Record a content hash, or absence, for each target; for UI rules,
-   retain the current text in the conversation for comparison.
-2. Resolve symbolic links or junctions before proposing a write. Show the real
-   destination and obtain approval for that target rather than writing through a
-   link silently. A directory where a file is expected blocks that target.
-3. Read the [policy template](references/operating-policy.md) to draft the shared
-   policy. Substitute the two language placeholders and adapt only approved
-   preferences. Reconcile existing policy sections rather than appending duplicates.
-   Keep harness-specific loading details out of the installed policy.
-4. Present the complete proposed text or diff and each exact destination. Explain
-   material removals within the instruction text, unresolved conflicts, and the
-   supported loading mechanism. State that setup creates **no backups**.
-5. Wait for explicit approval of the content and actions for each destination.
-   General setup authorization is not approval of unseen text. If declined, revise
-   the proposal or leave that target unchanged. No preview files are written into
-   harness profiles or repositories before approval.
+Unless the request gives them, ask for the language of conversation and reports,
+and the language of code, comments, and Git text. Offer those of an installed
+policy as the default; the language of this chat is not an answer.
 
-**Done:** the user approves the exact content and destinations.
-**Waiting:** retain proposals in the conversation; independent approved targets may
-proceed without treating silence as approval for the others.
+**Done:** each destination has a known path, current content, and language
+choice, or is pending with its reason.
 
-## 3. Apply without backups
+## 2. Propose and get approval
 
-Re-read every target immediately before editing. If its content, existence, or
-resolved path changed since review, reconcile and obtain renewed approval. Create
-missing parent directories only for approved file targets. Write only the approved
-content using available editing tools, without `.bak` files, backup directories,
-or copies of previous versions. An identical destination is a no-op.
+Fill the template's two language placeholders. In a file without the policy, add
+it. In a file that has it, replace it with the new text; an installed line that
+differs may be an older template or the user's own edit, and the file does not say
+which, so point out that the user can keep any line the diff changes or drops.
 
-For Cursor User Rules, use an available authorized UI integration. If it is not
-available, provide the exact approved text and destination for the user to apply;
-report this as pending, not installed. Do not edit undocumented application storage
-or substitute a project-scoped file for global instructions.
+Then work out which files holding the policy each harness will load, for the
+selected harnesses and for those that also read a file you change. Propose the
+smallest set of changes that satisfies principle 4 for all of them. Depending on
+the case, it:
 
-Apply each distinct instruction destination once. Codex's app and CLI do not
-require separate writes when they share `CODEX_HOME`, nor do Antigravity's
-surfaces. Leave configuration, old policy files, rules outside the selected
-destination, and backup archives untouched.
+- includes a file outside the selection that holds an older copy;
+- adds no copy to a harness that always gets the policy from another file. An
+  import counts only for a harness that expands it: Claude Code and Antigravity
+  do;
+- removes a second copy that no session needs: only the policy text, or the whole
+  file when nothing else is in it.
 
-If any operation fails, inspect its actual result before retrying. Report which
-destinations changed and which remain pending; do not automatically roll back
-other successful targets. With no backups, reversal needs a new reviewed edit,
-not a promised restore command.
+Show each change in a code block, as the complete text of a new file or the diff of
+an existing one, with its path and:
 
-**Done:** approved targets match the proposal, or partial results are explicitly
-identified with the failed operation and next safe action.
+- every other harness, profile, or device it reaches;
+- any source that will skip, override, or contradict the policy;
+- any instructions a harness will stop loading.
 
-## 4. Verify and hand over
+**Done:** the user approved each change to make. A declined or unanswered one is
+not made, and the others can proceed. When a declined or failed change leaves a
+selected harness without the current policy, propose another way to give it.
 
-- Compare each written file or saved rule with the approved content. Check language
-  substitutions, preserved instructions, duplicate policy sections, and the absence
-  of new backup artifacts. Check that no unrelated configuration was changed.
-- If an existing override or conflicting rule affects loading, report the limitation
-  without changing that source or claiming the new instructions are active.
-- Report per harness: exact destination, created/updated/unchanged/pending status,
-  unresolved conflicts, and file-level versus runtime verification.
-- With separate authorization, verify loading in a fresh session using the selected
-  client's available instruction/context diagnostics. Otherwise ask the user to
-  start one and mark loading unverified. A file write or an agent's self-report is
-  not proof of loading or behavioral compliance.
+## 3. Write and verify
 
-**Done:** requested changes are verified at the available level and remaining
-manual actions or runtime checks are explicit. Maintaining this skill does not
-authorize configuring the maintainer's active profile; use temporary profiles for
-any write tests.
+Re-read each file just before writing; if it changed since the proposal, propose
+again. Write the approved text, then compare the result with it. Remove a copy
+last, once the one that replaces it is in place.
+
+When you cannot write to a file or setting, give the user the approved text and
+where to put it, and report it as pending until they confirm. After a failed write,
+check what the file now contains before retrying, and leave the changes that
+succeeded in place.
+
+A written file, or an agent saying it sees the policy, does not prove that it
+loads. Ask the user to run the check from the harness's section, or run it
+yourself with their permission, after the write and in the environment and
+profile that were configured.
+
+**Done:** the report gives, per file or setting, whether it was created, updated,
+removed, unchanged, or pending, whether loading was verified, and any conflict
+left in place.
