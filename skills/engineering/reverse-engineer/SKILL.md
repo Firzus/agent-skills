@@ -68,11 +68,11 @@ Use the shell (batch independent probes in one call with `echo '--- name'` marke
 rg -a -o '(path|mod|dep)\t[^\t]+\t?[^\t]*' F   # Go build info without Go
 ```
 
-Tools installed per user (see below) are not on `PATH`: call them by full path, such as `<tools root>/jadx/bin/jadx` or `<tools root>/ghidra_*/support/analyzeHeadless`, with `JAVA_HOME` set to `<tools root>/jdk-21*` (macOS: its `Contents/Home`).
+Tools installed per user (see below) are not on `PATH`: call them by full path, such as `<tools root>/jadx/bin/jadx` or `<tools root>/ghidra_*/support/analyzeHeadless`, with `JAVA_HOME` set to `<tools root>/jdk-*` (macOS: its `Contents/Home`).
 
 ## Missing third-party tools
 
-`decompile` needs Ghidra and JDK 21; `managed` needs jadx and JDK 21, or ilspycmd. When one of them reports a missing tool, or the shell route needs one, install it with [references/install-tools.md](references/install-tools.md) (per-user, no admin rights, no restart), and meanwhile keep going with `triage`, `binary-inventory` and `search`.
+`decompile` needs Ghidra and a JDK (25 for Ghidra 12.2 and later, 21 before); `managed` needs jadx and a JDK, or ilspycmd. When one of them reports a missing tool, or the shell route needs one, offer to install it with [references/install-tools.md](references/install-tools.md) (latest releases, hash-checked, per-user, no admin rights, no restart), and meanwhile keep going with `triage`, `binary-inventory` and `search`.
 
 ## Speed patterns
 

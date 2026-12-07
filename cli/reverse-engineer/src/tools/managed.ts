@@ -77,7 +77,7 @@ async function decompileTree(path: string, kind: Kind): Promise<Tree> {
 async function runDecompiler(path: string, sha: string, tool: string, root: string): Promise<Tree> {
   const binary = which(tool);
   if (!binary) {
-    const needs = tool === "ilspycmd" ? "the .NET 10 SDK" : "JDK 21";
+    const needs = tool === "ilspycmd" ? "the .NET 10 SDK" : "a JDK";
     throw new Error(
       `${tool} not found. Install it and ${needs} into ${toolsRoot()} (references/install-tools.md in the reverse-engineer skill), or use triage and binary-inventory instead.`,
     );

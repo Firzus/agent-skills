@@ -183,6 +183,12 @@ interface Analysis {
   fresh: boolean;
 }
 
+/** Each Ghidra version sets its oldest supported Java, so an upgrade can outgrow the installed JDK. */
+const needsJdk = (log: string): string =>
+  /unsupported java version/i.test(log)
+    ? " This Ghidra needs a newer JDK: install jdk with references/install-tools.md in the reverse-engineer skill."
+    : "";
+
 const pending = new Map<string, Promise<Analysis>>();
 
 async function analyze(path: string): Promise<Analysis> {
@@ -206,14 +212,15 @@ async function analyze(path: string): Promise<Analysis> {
       const ghidra = await findGhidra();
       if (!ghidra)
         throw new Error(
-          `Ghidra not found. Install Ghidra and JDK 21 into ${toolsRoot()} (references/install-tools.md in the reverse-engineer skill), or set GHIDRA_INSTALL_DIR. Meanwhile use binary-inventory.`,
+          `Ghidra not found. Install Ghidra and a JDK into ${toolsRoot()} (references/install-tools.md in the reverse-engineer skill), or set GHIDRA_INSTALL_DIR. Meanwhile use binary-inventory.`,
         );
       const started = Date.now();
       await buildStaged(dir, async (work) => {
         const { code, log, timedOut } = await importAndExport(ghidra, path, projectDir, join(work, "out"));
         if (!(await complete(join(work, "out"))))
           throw new Error(
-            `Ghidra headless ${timedOut ? "timed out" : `failed (exit ${code})`}. Log tail:\n${log.slice(-1500)}`,
+            `Ghidra headless ${timedOut ? "timed out" : `failed (exit ${code})`}.${needsJdk(log)} Log tail:
+${log.slice(-1500)}`,
           );
       });
       seconds = (Date.now() - started) / 1000;

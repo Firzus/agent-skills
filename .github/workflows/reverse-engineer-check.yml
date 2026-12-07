@@ -45,12 +45,12 @@ jobs:
         run: node dist/cli.mjs triage dist/cli.mjs | tee "$WORK/triage.txt" && grep -q 'sha256' "$WORK/triage.txt"
       # The skill's install scripts, then managed through the tools root: JDK lookup, jadx launcher, process handling.
       # The token lifts the anonymous GitHub API rate limit that hosted runners share.
-      - name: Install JDK 21 and jadx into the tools root (macOS, Linux)
+      - name: Install the JDK and jadx into the tools root (macOS, Linux)
         if: runner.os != 'Windows'
         env:
           GH_TOKEN: ${{ github.token }}
         run: sh ../../skills/engineering/reverse-engineer/scripts/install-tools.sh jdk jadx
-      - name: Install JDK 21 and jadx into the tools root (Windows)
+      - name: Install the JDK and jadx into the tools root (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -58,7 +58,7 @@ jobs:
         run: ../../skills/engineering/reverse-engineer/scripts/install-tools.ps1 jdk jadx
       - name: Decompile a JAR through the tools root
         run: |
-          jdk="$(ls -d "$REVERSE_ENGINEER_TOOLS"/jdk-21* | head -n 1)"
+          jdk="$(ls -d "$REVERSE_ENGINEER_TOOLS"/jdk-* | head -n 1)"
           home="$jdk"; if [ -d "$jdk/Contents/Home" ]; then home="$jdk/Contents/Home"; fi
           src="$WORK/jar"; mkdir -p "$src"
           printf 'public class Hello { public static void main(String[] a) { System.out.println("hi"); } }\n' > "$src/Hello.java"

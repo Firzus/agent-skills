@@ -62,6 +62,9 @@ export function runTool(
   const append = (d: Buffer) => {
     log = (log + d.toString()).slice(-keep);
   };
+  // A launcher that asks a question, such as Ghidra without a suitable JDK, must fail instead of waiting.
+  child.stdin?.on("error", () => {});
+  child.stdin?.end();
   child.stdout?.on("data", append);
   child.stderr?.on("data", append);
   stopRunningOnExit();

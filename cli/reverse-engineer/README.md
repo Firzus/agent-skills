@@ -27,7 +27,7 @@ Design rules:
 
 ## Use
 
-Requirements: Node.js 24.11 or later. Optional: Ghidra 11+ with JDK 21 for `decompile`, `ilspycmd` (.NET 10 SDK) and `jadx` (JDK 21) for `managed`. The agent can install them with the skill's [install guide](../../skills/engineering/reverse-engineer/references/install-tools.md): official releases go into a per-user tools root (`%LOCALAPPDATA%\reverse-engineer\tools`, `~/Library/Application Support/reverse-engineer/tools`, or `$XDG_DATA_HOME/reverse-engineer/tools`; override with `REVERSE_ENGINEER_TOOLS`), without admin rights or a `PATH` change. The commands look there first, then on `PATH`, `GHIDRA_INSTALL_DIR` and the usual install folders.
+Requirements: Node.js 24.11 or later. Optional: Ghidra 11+ for `decompile`, with JDK 25 (JDK 21 is enough before Ghidra 12.2), `ilspycmd` (.NET 10 SDK) and `jadx` (JDK 21+) for `managed`. The agent can install them with the skill's [install guide](../../skills/engineering/reverse-engineer/references/install-tools.md): official releases go into a per-user tools root (`%LOCALAPPDATA%\reverse-engineer\tools`, `~/Library/Application Support/reverse-engineer/tools`, or `$XDG_DATA_HOME/reverse-engineer/tools`; override with `REVERSE_ENGINEER_TOOLS`), without admin rights or a `PATH` change. The commands look there first, then on `PATH`, `GHIDRA_INSTALL_DIR` and the usual install folders.
 
 The package is published to npm as an alpha prerelease, [`reverse-engineer`](https://www.npmjs.com/package/reverse-engineer). Pin the exact version:
 
