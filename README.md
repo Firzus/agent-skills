@@ -138,6 +138,7 @@ Some skills work on their own, without the rest of the stack.
 | Compare interface ideas or test feasibility | [prototype](./skills/stack/prototype/SKILL.md) | No |
 | Investigate a question across multiple sources | [research](./skills/stack/research/SKILL.md) | No |
 | Remove dead code and useless tests, refactor, or replace a slow system | [improve-codebase](./skills/engineering/improve-codebase/SKILL.md) | No |
+| Raise a quality, such as performance, to a target score out of 10 | [score](./skills/engineering/score/SKILL.md) | No |
 | Audit security boundaries in a codebase | [security-review](./skills/engineering/security-review/SKILL.md) | No |
 | Explain how shipped software works from its files | [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | No |
 
@@ -153,6 +154,7 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Stack and engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions); these skills rely on it and repeat only its safety boundaries |
 | The stack | Git in the project; a Linear workspace the agent can read and write (for example through the Linear MCP server) for Projects; GitHub CLI or another way to open pull requests to ship |
 | Independent reviews and delegated research | An agent with subagent support |
+| Target scores | An agent host that can delegate to at least one of Claude Opus, GPT Sol, Gemini Neon, and Grok, ideally several, as T3 Code can; each round uses every judge's quota |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |
 | Agent play in Unity | The Unity CLI with `com.unity.pipeline` in the project, the Input System active, Python 3, and a host that can run the skill's play model as a subagent; FFmpeg to film a session |
@@ -164,8 +166,8 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Reverse engineering | Node.js 24.11+ for the reverse-engineer CLI, the fast route; the skill installs Ghidra, jadx or ilspycmd per user when a task needs them |
 
 Host support for installing skills does not guarantee identical behavior or tool
-availability. Explicit-invocation workflows such as **work**, **improve-codebase**, and
-**setup-harness** run only when you select them.
+availability. Explicit-invocation workflows such as **work**, **score**, **improve-codebase**,
+and **setup-harness** run only when you select them.
 
 ### Personal harness instructions
 
@@ -232,6 +234,7 @@ register with your agent.
 | [monorepo](./skills/engineering/monorepo/SKILL.md) | Workspace structure, package boundaries, task graphs, caching, affected CI, and release verification. |
 | [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and a read-only CLI. |
 | [runbook](./skills/engineering/runbook/SKILL.md) | Write an interactive bash runbook that guides a person through manual setup, credentials, or a cutover. |
+| [score](./skills/engineering/score/SKILL.md) | Raise a quality of your project to a target score out of 10, judged each round by models from competing vendors. |
 | [security-review](./skills/engineering/security-review/SKILL.md) | Investigate codebase security boundaries and report evidence-backed findings. |
 | [skills](./skills/engineering/skills/SKILL.md) | Discover, install, maintain, and author agent skills. |
 | [video-report](./skills/engineering/video-report/SKILL.md) | Record video evidence of real application behavior. |
