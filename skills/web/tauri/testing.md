@@ -59,7 +59,7 @@ record. For a changed permission boundary, also exercise a representative
 denied operation or target without broadening access to make the test pass.
 
 If agent-kit is missing, use the available runtime evidence and report the
-remaining gap. Do not require MCP installation to complete frontend or Rust
+remaining gap. Do not require the kit to complete frontend or Rust
 checks, or count those checks as runtime verification.
 
 Done when the changed runtime behavior is observed, or explicitly unverified

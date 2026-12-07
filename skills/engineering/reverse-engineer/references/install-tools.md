@@ -16,7 +16,7 @@ Read this when `decompile` or `managed` reports a missing tool, or when the shel
 3. Run the script from this skill's `scripts/` folder, by its full path (`<skill>` below):
    - Windows (PowerShell, or Git Bash calling PowerShell): `powershell -NoProfile -ExecutionPolicy Bypass -File <skill>/scripts/install-tools.ps1 jdk jadx`
    - macOS and Linux (needs `curl`, `tar`, `unzip`): `sh <skill>/scripts/install-tools.sh jdk jadx`
-4. Call the tool again. It looks in the tools root first, so there is no restart and no `PATH` change. On the shell route, call the installed tool by its full path in the tools root.
+4. Run the command again. It looks in the tools root first, so there is no restart and no `PATH` change. On the shell route, call the installed tool by its full path in the tools root.
 
 The scripts take the latest official release from each source, need no admin rights, and overwrite in place, so rerunning one is safe. They install into the tools root:
 
@@ -40,4 +40,4 @@ Only when the user asks for it:
 - macOS: `brew install ghidra jadx` and `brew install --cask temurin@21 dotnet-sdk`. A cask can ask for the user's password.
 - Linux: `sudo apt install openjdk-21-jdk` or the distribution's equivalent. You cannot type the `sudo` password: ask the user to run the command (in Claude Code, `! sudo ...`).
 
-A system-wide install reaches the MCP server only after a restart (in Claude Code, restart the session). Ghidra outside the usual folders needs `GHIDRA_INSTALL_DIR`.
+A system-wide install that changes `PATH` is visible only to shells started after it: open a new shell or restart the session. Ghidra outside the usual folders needs `GHIDRA_INSTALL_DIR`.
