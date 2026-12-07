@@ -161,7 +161,7 @@ every action they can perform. Check the selected skill's prerequisites first.
 | YouTube transcription | Available captions, or the audio/transcription tools required by the selected route |
 | Image generation | An authenticated Codex CLI setup with the image-generation capability described by the skill |
 | Wordmark lettering | The image-generation setup above, and the `potrace` npm package as a project dev dependency, added after approval |
-| Reverse engineering | The reverse-engineer MCP server for the fast route (Node.js 24.11+); the skill installs Ghidra, jadx or ilspycmd per user when a task needs them |
+| Reverse engineering | Node.js 24.11+ for the reverse-engineer CLI, the fast route; the skill installs Ghidra, jadx or ilspycmd per user when a task needs them |
 
 Host support for installing skills does not guarantee identical behavior or tool
 availability. Explicit-invocation workflows such as **work**, **improve-codebase**, and
@@ -191,20 +191,20 @@ before running this skill.
 ### Tauri companion tooling
 
 The [tauri](./skills/web/tauri/SKILL.md) skill remains the agent-facing entry
-point. Its optional Windows diagnostic application, [tauri-agent-kit](./mcp/tauri-agent-kit/README.md),
+point. Its optional Windows diagnostic application, [tauri-agent-kit](./cli/tauri-agent-kit/README.md),
 is maintained in this repository but is not an installable skill. Installing the
-skill does not install the MCP server or Rust plugin: the skill proposes the
+skill does not add the Rust plugin to your application: the skill proposes the
 integration when a compatible project lacks it, and installs it only after
 approval. Check the kit's compatibility and publication status before integrating
 it into an application.
 
-### Reverse-engineer companion server
+### Reverse-engineer companion CLI
 
 The [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) skill works
-with shell commands alone, but it is faster and more economical with its read-only
-MCP server, [mcp/reverse-engineer](./mcp/reverse-engineer/README.md). Installing
-the skill does not install the server: register its npm package, `reverse-engineer`
-(alpha), with your agent, as described in its README.
+with common shell tools alone, but it is faster and more economical with its
+read-only CLI, [cli/reverse-engineer](./cli/reverse-engineer/README.md). The skill
+runs the npm package `reverse-engineer` (alpha) with `npx`, so there is nothing to
+register with your agent.
 
 ## All skills
 
@@ -230,7 +230,7 @@ the skill does not install the server: register its npm package, `reverse-engine
 | [improve-codebase](./skills/engineering/improve-codebase/SKILL.md) | Orchestrate agents that remove dead code, slop, and redundant tests, refactor costly structures, and replace systems that miss a measured target. |
 | [instructions](./skills/engineering/instructions/SKILL.md) | Write and review project instructions and other agent-facing documentation outside skills. |
 | [monorepo](./skills/engineering/monorepo/SKILL.md) | Workspace structure, package boundaries, task graphs, caching, affected CI, and release verification. |
-| [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and an optional read-only MCP server. |
+| [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and a read-only CLI. |
 | [runbook](./skills/engineering/runbook/SKILL.md) | Write an interactive bash runbook that guides a person through manual setup, credentials, or a cutover. |
 | [security-review](./skills/engineering/security-review/SKILL.md) | Investigate codebase security boundaries and report evidence-backed findings. |
 | [skills](./skills/engineering/skills/SKILL.md) | Discover, install, maintain, and author agent skills. |

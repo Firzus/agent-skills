@@ -1,0 +1,47 @@
+{
+  "name": "tauri-agent-kit",
+  "version": "0.1.0-alpha.3",
+  "description": "Unofficial Windows WebView2 diagnostics and automation CLI for Tauri 2.",
+  "keywords": [
+    "cli",
+    "diagnostics",
+    "tauri",
+    "webview2"
+  ],
+  "homepage": "https://github.com/Firzus/agent-skills/tree/main/cli/tauri-agent-kit",
+  "bugs": {
+    "url": "https://github.com/Firzus/agent-skills/issues"
+  },
+  "license": "MIT",
+  "author": "Firzus",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Firzus/agent-skills.git",
+    "directory": "cli/tauri-agent-kit/cli"
+  },
+  "bin": {
+    "tauri-agent-kit": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "os": [
+    "win32"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "check": "vp check"
+  },
+  "dependencies": {
+    "zod": "^4.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -16,8 +16,8 @@ frontend behavior, Rust behavior, and native window behavior.
 3. Reuse a suitable existing session. If launch or restart is needed, preserve
    the project's launch and elevation rules, capture stdout/stderr, and track
    only the processes started for this task.
-4. Discover available MCP tools. For missing tools, compatibility questions,
-   or connection failures, read [Agent kit integration](agent-kit.md). If
+4. Check that the project integrates agent-kit. For a missing integration,
+   compatibility questions, or connection failures, read [Agent kit integration](agent-kit.md). If
    unavailable, continue with the fallback below.
 
 Done when the intended process and reproduction are identified and new
@@ -25,13 +25,18 @@ processes can be distinguished from pre-existing ones.
 
 ## Observe, act, verify
 
-Read the available tool schemas for exact arguments and modes. The
-[upstream workflow](https://github.com/Firzus/tauri-agent-kit#workflow) is the
-baseline, not a substitute for the installed version's contract.
+Each step is one shell command that prints JSON. `<command> --help` gives its
+exact options. On Windows, run `npx`, not `npx.cmd`, which lets `cmd` interpret
+the arguments. If a script policy blocks `npx`, use `npx.cmd` and pass free text
+only through the `-file` options. Redirect a long snapshot to a file and search it there.
 
-1. Use `list_instances` to select the process and instance UUID. If several
+```powershell
+npx --yes tauri-agent-kit@0.1.0-alpha.3 snapshot --instance-id <uuid> --webview-id main
+```
+
+1. Use `list-instances` to select the process and instance UUID. If several
    candidates remain plausible, resolve their identity before acting.
-2. Use `list_targets` to select the required `webviewId` or `windowId`.
+2. Use `list-targets` to select the required `--webview-id` or `--window-id`.
    Bind actions to returned identifiers, not titles. Rediscover targets after
    closing or opening windows; a restarted process needs a new instance.
 3. Use `diagnose` to distinguish native visibility and Rust responsiveness
@@ -40,8 +45,8 @@ baseline, not a substitute for the installed version's contract.
 4. Take a `snapshot` and choose a current element reference. Define the expected
    result before performing one relevant action.
 5. Take a fresh observation and compare it with that expected result. Use a
-   `screenshot` when pixels matter and the existing application state or
-   logs when the expected result is not visual.
+   `screenshot` when pixels matter (open the PNG at the printed `path`) and the
+   existing application state or logs when the expected result is not visual.
 
 Done when the reproduction has a recorded before/after result on the intended
 target, or a specific inspection limitation is recorded.
@@ -54,14 +59,20 @@ target, or a specific inspection limitation is recorded.
 - After timeout or cancellation, an action may already have executed. Observe
   the resulting state before deciding the next step; never automatically
   repeat an uncertain write.
-- Text entry and submission are separate actions. Read the tool's text and key
-  semantics rather than assuming typing submits a form.
-- Use the tool's WebView mode for document interactions. When testing Windows
-  input behavior, explicitly select native mode where supported, reserve the
-  desktop, and confirm the intended foreground window. On occlusion, focus,
-  or integrity rejection, inspect the cause; do not bypass checks or elevate
-  automatically. A WebView-mode success does not validate click-through.
-  [Native input boundaries](https://github.com/Firzus/tauri-agent-kit/blob/main/docs/security.md)
+- Text entry and submission are separate actions. `type-text` inserts
+  at the clicked position without clearing the field or pressing Enter; use
+  `press-key` for Enter. Pass text that contains quotes, special characters or a
+  leading `/` with `--text-file <path>`, or `-` to read stdin. Windows PowerShell
+  5.1 turns non-ASCII characters on stdin into `?`: there, write the text to a
+  file first (`'café' > text.txt`).
+- Password fields are refused, and text typed in other fields appears in later
+  snapshots: ask the user to enter secrets themselves.
+- Keep the default `--mode webview` for document interactions. When testing
+  Windows input behavior, select `--mode windows`, reserve the desktop, and
+  confirm the intended foreground window. On occlusion, focus, or integrity
+  rejection, inspect the cause; do not bypass checks or elevate automatically.
+  A WebView-mode success does not validate click-through.
+  [Native input boundaries](https://github.com/Firzus/agent-skills/blob/main/cli/tauri-agent-kit/docs/security.md)
 
 ## Choose evidence that proves the claim
 
@@ -73,19 +84,19 @@ target, or a specific inspection limitation is recorded.
 | Logs and IPC history | Reported activity and outcomes | Bounded, instrumented metadata; not a full payload trace or command registry. |
 | Application result | The requested state transition | Check the actual result, not only that an action was dispatched. |
 
-Use `get_logs` and `get_ipc_calls` to correlate the target and reproduction.
-Follow `nextCursor` for further pages, not `latestCursor`. Missing console
+Use `get-logs` and `get-ipc-calls` to correlate the target and reproduction.
+Pass `nextCursor` to `--after` for further pages, not `latestCursor`. Missing console
 values or IPC payloads are intentional; inspect existing redacted app logs
 when details are necessary. Read [integration](agent-kit.md) before adding
-instrumentation or considering advanced tools.
-[Diagnostic limits](https://github.com/Firzus/tauri-agent-kit/blob/main/docs/security.md)
+instrumentation or considering advanced commands.
+[Diagnostic limits](https://github.com/Firzus/agent-skills/blob/main/cli/tauri-agent-kit/docs/security.md)
 
 ## Without agent-kit
 
 When the integration is absent, pending approval, or declined, use the
 evidence already available. On macOS,
 Linux, mobile, or release builds, use the project's supported platform tools
-rather than claiming MCP support.
+rather than claiming agent-kit support.
 
 - Capture Rust process and frontend server output, plus configured plugin logs.
 - Use the platform WebView inspector or existing app instrumentation.
@@ -106,7 +117,7 @@ diagnostic commands just to work around missing tools.
 | Command not found | Frontend name and casing, generated bindings, existing invoke handler registration. |
 | Permission denied | [Effective capability and operation scope](permissions.md). |
 | Rust responds but JavaScript does not | Partial readiness, frontend errors, blocked work; no repeated writes. |
-| No MCP instance | [Connection prerequisites](agent-kit.md#establish-a-connection). |
+| No agent-kit instance | [Connection prerequisites](agent-kit.md#establish-a-connection). |
 | Launch fails on an occupied port | Owning process and command line; do not stop a process based only on the port. |
 
 ## Cleanup

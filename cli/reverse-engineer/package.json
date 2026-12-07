@@ -1,0 +1,56 @@
+{
+  "name": "reverse-engineer",
+  "version": "0.1.0-alpha.3",
+  "description": "Read-only reverse engineering CLI for coding agents: compact, cited answers about Electron apps, native binaries, .NET and APKs.",
+  "keywords": [
+    "agent-skill",
+    "asar",
+    "cli",
+    "electron",
+    "elf",
+    "ghidra",
+    "go",
+    "macho",
+    "pe",
+    "reverse-engineering"
+  ],
+  "homepage": "https://github.com/Firzus/agent-skills/tree/main/cli/reverse-engineer",
+  "bugs": {
+    "url": "https://github.com/Firzus/agent-skills/issues"
+  },
+  "license": "MIT",
+  "author": "Firzus",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Firzus/agent-skills.git",
+    "directory": "cli/reverse-engineer"
+  },
+  "bin": {
+    "reverse-engineer": "dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "ghidra",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test",
+    "prepack": "vp pack"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.3.0",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=24.11.0"
+  }
+}

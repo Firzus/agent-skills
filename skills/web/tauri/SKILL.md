@@ -43,7 +43,7 @@ agent-kit integration status are known, or their absence is explicit.
 | Commands, state, events, windows, or mobile structure | [Development](best-practices.md) | Changed IPC contracts agree on both sides; platform-specific code remains scoped. |
 | Plugin integration or permission failures | [Permissions](permissions.md) | Registration, effective capability, target, and operation scope are accounted for. |
 | Inspecting or reproducing behavior in the application | [Diagnosis](debugging.md) | The intended instance is identified and evidence distinguishes observations from hypotheses. |
-| Installing, configuring, or troubleshooting the MCP connection | [Agent kit integration](agent-kit.md) | Compatibility and connection are verified, or the missing prerequisite is reported. |
+| Installing, configuring, or troubleshooting the agent-kit connection | [Agent kit integration](agent-kit.md) | Compatibility and connection are verified, or the missing prerequisite is reported. |
 | Validating a change, including bundles | [Testing](testing.md) | Relevant layers have results; skipped layers have reasons. |
 
 Tasks may cross boundaries: a plugin fix needs both permissions and validation.

@@ -2,7 +2,7 @@
 
 ## Project
 
-This repository publishes agent skills as `Firzus/agent-skills`. Each skill lives in `skills/<section>/<name>/`, or `skills/game/unity/<name>/` for the Unity skills, where the section is `stack`, `engineering`, `web`, or `game`. `stack` holds the development stack entered through `/work`, plus `setup-harness`, which installs the operating policy the stack relies on; the other sections hold standalone skills. Two skills rely on an application kept in its own workspace: `mcp/tauri-agent-kit/` (Windows diagnostics for the `tauri` skill) and `mcp/reverse-engineer/` (MCP server for the `reverse-engineer` skill).
+This repository publishes agent skills as `Firzus/agent-skills`. Each skill lives in `skills/<section>/<name>/`, or `skills/game/unity/<name>/` for the Unity skills, where the section is `stack`, `engineering`, `web`, or `game`. `stack` holds the development stack entered through `/work`, plus `setup-harness`, which installs the operating policy the stack relies on; the other sections hold standalone skills. Two skills rely on an application kept in its own workspace: `cli/tauri-agent-kit/` (Windows diagnostics CLI for the `tauri` skill) and `cli/reverse-engineer/` (CLI for the `reverse-engineer` skill).
 
 ## Skills
 
@@ -14,9 +14,9 @@ This repository publishes agent skills as `Firzus/agent-skills`. Each skill live
 - When adding, renaming, moving, or removing a skill, update together its folder, its section's group in `.claude-plugin/marketplace.json`, and its row in the matching section of the `README.md` "All skills" catalog. Edit "Choose by task" or "Requirements" only when the skill changes them.
 - `README.md` serves newcomers: choosing, installing, and prerequisites. Keep maintenance details out of it.
 
-## Applications under `mcp/`
+## Applications under `cli/`
 
-- Keep each application's manifests, lockfile, dependencies, build, and tests inside its `mcp/<name>/` workspace, with generated output, dependencies, and logs untracked. Install dependencies only when the task works on that application.
+- Keep each application's manifests, lockfile, dependencies, build, and tests inside its `cli/<name>/` workspace, with generated output, dependencies, and logs untracked. Install dependencies only when the task works on that application.
 - Tauri agent kit: publish only generic fixture evidence. Private application captures, logs, and integration backups stay outside the repository and release artifacts. Before native-input tests, reserve the Windows desktop and target only fixture processes you launched; a dispatch acknowledgement or a safe rejection does not prove an observed UI effect.
 - Merging a version change to `main` publishes the application through `.github/workflows/<name>-publish.yml`, so change a version only with explicit approval. After a failed run, use **Re-run all jobs**: each publication step publishes only what is missing.
 
@@ -30,5 +30,5 @@ This repository publishes agent skills as `Firzus/agent-skills`. Each skill live
 | Changed area | Required checks |
 | --- | --- |
 | Skills and documentation | Affected claims, local links and anchors (excluding code examples), frontmatter, line counts, and folder, marketplace, and README consistency. Run `git diff --check` and review the diff, including untracked files. |
-| MCP server in `mcp/<name>/` | From that folder, the step sequence of `.github/workflows/<name>-check.yml`, with the prerequisites from its README or `CONTRIBUTING.md`. Run steps that download tools only with network authorization. Preserve regression assertions rather than weaken them to pass. |
+| Application in `cli/<name>/` | From that folder, the step sequence of `.github/workflows/<name>-check.yml`, with the prerequisites from its README or `CONTRIBUTING.md`. Run steps that download tools only with network authorization. Preserve regression assertions rather than weaken them to pass. |
 | Other helper scripts | Safe checks exposed by the owning skill, after confirming inputs and effects. |

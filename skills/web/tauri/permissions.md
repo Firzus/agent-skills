@@ -46,7 +46,7 @@ the CSP.
 
 For agent-kit IPC reporting, use the separate optional instrumentation path in
 [Agent kit integration](agent-kit.md#optional-ipc-reporting). It is not a
-prerequisite for ordinary MCP inspection.
+prerequisite for ordinary inspection.
 
 Done when registration, capability activation, target matching, and operation
 scope are confirmed. Verify the authorized operation in the affected target

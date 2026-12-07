@@ -1,5 +1,5 @@
 name: Publish Tauri agent kit
-# Publishes the version in the kit's manifests to npm, crates.io, the MCP Registry and a GitHub prerelease
+# Publishes the version in the kit's manifests to npm, crates.io and a GitHub prerelease
 # when it is not there yet. Publications across registries are not atomic: each publication step rechecks
 # its registry, so rerunning all jobs of a failed run publishes only what is missing.
 # Only the publish job can request an OIDC token, and it runs no project or dependency code.
@@ -7,25 +7,22 @@ on:
   push:
     branches: [main]
     paths:
-      - mcp/tauri-agent-kit/server/package.json
-      - mcp/tauri-agent-kit/instrumentation/package.json
-      - mcp/tauri-agent-kit/plugin/Cargo.toml
-      - mcp/tauri-agent-kit/server.json
+      - cli/tauri-agent-kit/cli/package.json
+      - cli/tauri-agent-kit/instrumentation/package.json
+      - cli/tauri-agent-kit/plugin/Cargo.toml
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: tauri-agent-kit-publish
   cancel-in-progress: false
-env:
-  MCP_PUBLISHER_URL: https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz
 jobs:
   plan:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mcp/tauri-agent-kit
+        working-directory: cli/tauri-agent-kit
     outputs:
       version: ${{ steps.plan.outputs.version }}
       missing: ${{ steps.plan.outputs.missing }}
@@ -37,12 +34,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(node -p "require('./server/package.json').version")
+          v=$(node -p "require('./cli/package.json').version")
           echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$' || { echo "Only alpha releases are supported: $v"; exit 1; }
           node -e '
-            const v = process.argv[1], s = require("./server.json");
+            const v = process.argv[1];
             if (require("./instrumentation/package.json").version !== v) throw new Error("instrumentation version differs");
-            if (s.version !== v || s.packages.some((p) => p.version !== v)) throw new Error("server.json version differs");
           ' "$v"
           [ "$(sed -n 's/^version = "\(.*\)"$/\1/p' plugin/Cargo.toml | head -n 1)" = "$v" ] || { echo "plugin/Cargo.toml version differs"; exit 1; }
           missing=false
@@ -51,8 +47,6 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' -A 'Firzus/agent-skills release workflow' "https://crates.io/api/v1/crates/tauri-plugin-agent-kit/$v")
           case "$code" in 200) ;; 404) missing=true ;; *) echo "crates.io answered $code"; exit 1 ;; esac
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Firzus%2Ftauri-agent-kit/versions/$v")
-          case "$code" in 200) ;; 404) missing=true ;; *) echo "MCP Registry answered $code"; exit 1 ;; esac
           gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || missing=true
           echo "version=$v missing=$missing"
           { echo "version=$v"; echo "missing=$missing"; } >> "$GITHUB_OUTPUT"
@@ -65,7 +59,7 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: mcp/tauri-agent-kit
+        working-directory: cli/tauri-agent-kit
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -86,9 +80,9 @@ jobs:
         with:
           name: tauri-agent-kit
           path: |
-            mcp/tauri-agent-kit/artifacts/packages/tauri-agent-kit-${{ env.VERSION }}.tgz
-            mcp/tauri-agent-kit/artifacts/packages/tauri-agent-kit-instrumentation-${{ env.VERSION }}.tgz
-            mcp/tauri-agent-kit/target/package/tauri-plugin-agent-kit-${{ env.VERSION }}.crate
+            cli/tauri-agent-kit/artifacts/packages/tauri-agent-kit-${{ env.VERSION }}.tgz
+            cli/tauri-agent-kit/artifacts/packages/tauri-agent-kit-instrumentation-${{ env.VERSION }}.tgz
+            cli/tauri-agent-kit/target/package/tauri-plugin-agent-kit-${{ env.VERSION }}.crate
           if-no-files-found: error
   publish:
     needs: [plan, build]
@@ -99,7 +93,7 @@ jobs:
       id-token: write
     defaults:
       run:
-        working-directory: mcp/tauri-agent-kit
+        working-directory: cli/tauri-agent-kit
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -134,7 +128,7 @@ jobs:
         run: cargo publish -p tauri-plugin-agent-kit --locked --no-verify
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates.outputs.token }}
-      # npm can hold a new version for review for a few minutes; the MCP Registry checks the npm package.
+      # npm can hold a new version for review for a few minutes.
       - name: Wait until npm serves both packages
         run: |
           for _ in $(seq 1 40); do
@@ -143,17 +137,13 @@ jobs:
             sleep 30
           done
           echo "npm does not serve version $VERSION yet; rerun all jobs later"; exit 1
-      - name: Publish to the MCP Registry
-        run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Firzus%2Ftauri-agent-kit/versions/$VERSION")
-          if [ "$code" = 200 ]; then echo "Already on the MCP Registry"; exit 0; fi
-          curl -fsSL "$MCP_PUBLISHER_URL" | tar xz mcp-publisher
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
   verify:
     needs: [plan, publish]
     runs-on: windows-latest
     steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       - name: Run the published CLI
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -182,4 +172,4 @@ jobs:
         run: |
           if gh release view "v$VERSION" >/dev/null 2>&1; then echo "Release v$VERSION already exists"; exit 0; fi
           gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --title "v$VERSION" \
-            --notes-file mcp/tauri-agent-kit/docs/release-notes.md $(find "$RUNNER_TEMP/packages" -type f -name "*-$VERSION.*")
+            --notes-file cli/tauri-agent-kit/docs/release-notes.md $(find "$RUNNER_TEMP/packages" -type f -name "*-$VERSION.*")
