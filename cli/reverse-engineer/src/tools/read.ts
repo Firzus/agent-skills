@@ -52,11 +52,13 @@ export async function readSlice(path: string, options: ReadOptions): Promise<str
   }
   // A whole-file string beyond V8's string limit (~512 MB) would throw: very large text files use offsets.
   if (info.size > 256 * 1024 * 1024)
-    return `${path}: ${formatSize(info.size)} is too large to read by line; use --offset and --length, or search`;
+    throw new Error(
+      `${path}: ${formatSize(info.size)} is too large to read by line; use --offset and --length, or search`,
+    );
   const text = await readFile(path, "utf8");
   const lines = text.split("\n");
   const start = Math.max(1, options.start ?? 1);
-  if (start > lines.length) return `${path}: only ${lines.length} lines`;
+  if (start > lines.length) throw new Error(`${path}: only ${lines.length} lines`);
   if (options.col !== undefined) {
     // Minified code: a character window inside one long line.
     const line = lines[start - 1] ?? "";
@@ -70,7 +72,7 @@ export async function readSlice(path: string, options: ReadOptions): Promise<str
   for (let n = start; n <= end; n++) {
     const line = (lines[n - 1] ?? "").replace(/\r$/, "");
     const cut =
-      line.length > LINE_CAP ? `${line.slice(0, LINE_CAP)}…[+${line.length - LINE_CAP} chars; use col]` : line;
+      line.length > LINE_CAP ? `${line.slice(0, LINE_CAP)}…[+${line.length - LINE_CAP} chars; use --col]` : line;
     out.push(`${n}| ${cut}`);
   }
   return out.join("\n");

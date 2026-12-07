@@ -54,10 +54,10 @@ const capNote = `string scan stopped at the ${STRING_LIMIT}-match cap; later str
 
 export async function inventory(path: string, options: InventoryOptions): Promise<string> {
   const info = await stat(path);
-  if (info.size > MAX_FILE) return `${path}: ${formatSize(info.size)} is over the 1 GB limit`;
+  if (info.size > MAX_FILE) throw new Error(`${path}: ${formatSize(info.size)} is over the 1 GB limit`);
   const buf = await readFile(path);
   const view = loadBinary(buf);
-  if (!view) return `${path}: not a PE, ELF or Mach-O file; use triage <path>`;
+  if (!view) throw new Error(`${path}: not a PE, ELF or Mach-O file; use triage <path>`);
   const filter = options.filter ? new RegExp(options.filter, "i") : undefined;
   const keep = (text: string) => !filter || filter.test(text);
   const out: string[] = [];

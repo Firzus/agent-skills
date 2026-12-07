@@ -1,13 +1,14 @@
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, extname, join } from "node:path";
 import * as z from "zod";
 import { artifactPath, exists, sha256File } from "../core/cache";
 import { withLock } from "../core/lock";
 import { launcherSafePath, runTool } from "../core/process";
+import { buildStaged } from "../core/staging";
 import { toolEnv, toolsRoot } from "../core/thirdParty";
-import { formatSize, readAt, walk } from "../core/files";
+import { formatSize, readAt, toPosix, walk } from "../core/files";
 import { identify } from "../formats/magic";
 import { zipFlavor, zipNames } from "../formats/zip";
 import { defineTool } from "./types";
@@ -81,25 +82,26 @@ async function runDecompiler(path: string, sha: string, tool: string, root: stri
       `${tool} not found. Install it and ${needs} into ${toolsRoot()} (references/install-tools.md in the reverse-engineer skill), or use triage and binary-inventory instead.`,
     );
   }
-  await rm(root, { recursive: true, force: true });
   const input = await launcherSafePath(path, artifactPath(sha, "input"));
-  const args =
-    tool === "ilspycmd"
-      ? ["-p", "-o", root, input]
-      : ["-d", root, "--show-bad-code", "--no-debug-info", "-j", "4", input];
-  const { code, log, timedOut } = await runTool(binary, args, { env: toolEnv(), timeoutMs: 900_000 });
-  if (timedOut || !(await exists(root))) {
-    // A partial tree must not be served as complete by the next call.
-    await rm(root, { recursive: true, force: true });
-    throw new Error(`${tool} ${timedOut ? "timed out" : `failed (exit ${code})`}:\n${log.slice(-1500)}`);
-  }
+  const code = await buildStaged(root, async (work) => {
+    const args =
+      tool === "ilspycmd"
+        ? ["-p", "-o", work, input]
+        : ["-d", work, "--show-bad-code", "--no-debug-info", "-j", "4", input];
+    const result = await runTool(binary, args, { env: toolEnv(), timeoutMs: 900_000 });
+    if (result.timedOut || (await readdir(work)).length === 0)
+      throw new Error(
+        `${tool} ${result.timedOut ? "timed out" : `failed (exit ${result.code})`}:\n${result.log.slice(-1500)}`,
+      );
+    return result.code;
+  });
   await writeFile(`${root}.done`, String(code));
   return { root, tool, fresh: true };
 }
 
 export async function managed(path: string, type?: string): Promise<string> {
   const kind = await detect(path);
-  if (!kind) return `${path}: not a .NET assembly, APK, DEX or JAR; use triage <path>`;
+  if (!kind) throw new Error(`${path}: not a .NET assembly, APK, DEX or JAR; use triage <path>`);
   const { root, tool, fresh } = await decompileTree(path, kind);
   const sources: { rel: string; path: string; size: number }[] = [];
   const ext = kind === "dotnet" ? ".cs" : ".java";
@@ -115,17 +117,17 @@ export async function managed(path: string, type?: string): Promise<string> {
       .filter((s) => qualified(relOf(s)) || relOf(s).split("/").pop() === short)
       .sort((a, b) => Number(qualified(relOf(b))) - Number(qualified(relOf(a))));
     if (matches.length === 0)
-      return `no ${ext} file for type "${type}" under ${root}; use search ${root} --pattern "class ${short}" --ignore-case`;
+      return `no ${ext} file for type "${type}" under ${toPosix(root)}; use search "${toPosix(root)}" --pattern "class ${short}" --ignore-case`;
     const file = matches[0] as (typeof matches)[number];
     const text = await readFile(file.path, "utf8");
     return [
-      `// ${file.path} (${formatSize(file.size)})${matches.length > 1 ? `; ${matches.length - 1} other matches` : ""}`,
+      `// ${toPosix(file.path)} (${formatSize(file.size)})${matches.length > 1 ? `; ${matches.length - 1} other matches` : ""}`,
       text,
     ].join("\n");
   }
 
   const out = [
-    `${tool}: ${fresh ? "decompiled" : "cached"} into ${root} (${sources.length} ${ext} files). Use search/read on this root.`,
+    `${tool}: ${fresh ? "decompiled" : "cached"} into "${toPosix(root)}" (${sources.length} ${ext} files). Use search/read on this root.`,
   ];
   const packages = new Map<string, number>();
   for (const s of sources) {

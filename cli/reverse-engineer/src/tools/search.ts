@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import * as z from "zod";
-import { excerpt, formatSize, hex, lineLocator, looksText, walk } from "../core/files";
+import { excerpt, formatSize, hex, lineLocator, looksText, walk, toPosix } from "../core/files";
 import { extractAsar } from "../formats/asar";
 import { defineTool } from "./types";
 
@@ -45,7 +45,7 @@ export interface SearchOptions {
 
 export function compilePattern(pattern: string, regex: boolean, ignoreCase: boolean): RegExp {
   const source = regex ? pattern : pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(source, ignoreCase ? "gi" : "g");
+  return new RegExp(source, ignoreCase ? "gim" : "gm");
 }
 
 export async function searchPath(path: string, options: SearchOptions): Promise<string> {
@@ -59,6 +59,7 @@ export async function searchPath(path: string, options: SearchOptions): Promise<
   let total = 0;
   let filesWithHits = 0;
   let binarySkipped = 0;
+  const archives: string[] = [];
 
   const scan = (text: string, label: string, binary: boolean): void => {
     re.lastIndex = 0;
@@ -89,12 +90,18 @@ export async function searchPath(path: string, options: SearchOptions): Promise<
   if (info.isFile()) {
     // Beyond V8's string limit (~512 MB) the file cannot be scanned as one string.
     if (info.size > 256 * 1024 * 1024)
-      return `${root}: ${formatSize(info.size)} is too large to search as one file; use binary-inventory <path> --part strings --filter REGEX`;
+      throw new Error(
+        `${root}: ${formatSize(info.size)} is too large to search as one file; use binary-inventory <path> --part strings --filter REGEX`,
+      );
     const data = await readFile(root);
     const text = looksText(data.subarray(0, 8192));
     scan(data.toString(text ? "utf8" : "latin1"), basename(root), !text);
   } else {
     for await (const entry of walk(root, options.includeDeps ?? false)) {
+      if (extname(entry.rel).toLowerCase() === ".asar") {
+        archives.push(entry.rel);
+        continue;
+      }
       if (glob && !glob.test(globOnPath ? entry.rel : basename(entry.rel))) continue;
       if (entry.size > MAX_FILE) continue;
       const data = await readFile(entry.path);
@@ -105,11 +112,15 @@ export async function searchPath(path: string, options: SearchOptions): Promise<
       scan(data.toString("utf8"), entry.rel, false);
     }
   }
-  const lines = [`root: ${root}`, ...hits];
+  const lines = [`root: ${toPosix(root)}`, ...hits];
   const more = total - hits.length;
   lines.push(
-    `${total} matches in ${filesWithHits} files${more > 0 ? `; ${more} not shown (raise max, add glob, or tighten the pattern)` : ""}${binarySkipped > 0 ? `; ${binarySkipped} binary files skipped (search one binary file directly)` : ""}`,
+    `${total} matches in ${filesWithHits} files${more > 0 ? `; ${more} not shown (raise --max, add --glob, or tighten the pattern)` : ""}${binarySkipped > 0 ? `; ${binarySkipped} binary files skipped (search one binary file directly)` : ""}`,
   );
+  if (archives.length > 0)
+    lines.push(
+      `not searched, run search on each: ${archives.slice(0, 5).join(", ")}${archives.length > 5 ? " …" : ""}`,
+    );
   return lines.join("\n");
 }
 
@@ -121,8 +132,8 @@ export const search = defineTool({
   schema: z.object({
     path: z.string().describe("Directory, .asar or file"),
     pattern: z.string().min(1).describe("Literal text, or a JavaScript regex with --regex"),
-    regex: z.boolean().default(false),
-    ignore_case: z.boolean().default(false),
+    regex: z.boolean().default(false).describe("Read --pattern as a regex; ^ and $ match at each line"),
+    ignore_case: z.boolean().default(false).describe("Ignore upper and lower case"),
     glob: z.string().optional().describe("Filter, e.g. *.js or .webpack/**/*.js"),
     context: z.number().int().min(0).max(1000).default(120).describe("Characters of context on each side"),
     max: z.number().int().min(1).max(500).default(40),

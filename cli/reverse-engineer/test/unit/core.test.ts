@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 import { fit } from "../../src/core/budget";
-import { excerpt, lineLocator, walk } from "../../src/core/files";
+import { excerpt, lineLocator, walk, toPosix } from "../../src/core/files";
 import { isolateCache, tempDir, writeTree } from "../helpers";
 
 describe("fit", () => {
@@ -15,10 +15,10 @@ describe("fit", () => {
     const text = Array.from({ length: 400 }, (_, i) => `line ${i} ${"x".repeat(20)}`).join("\n");
     const out = await fit(text, "t", 2048);
     expect(Buffer.byteLength(out)).toBeLessThanOrEqual(2048);
-    const footer = /Full output \((\d+) B\): (.+) \. Page/.exec(out);
+    const footer = /Full output \((\d+) B\): page it with read "(.+?)" --start/.exec(out);
     expect(footer?.[1]).toBe(String(Buffer.byteLength(text)));
     const file = footer?.[2] as string;
-    expect(file.startsWith(cache)).toBe(true);
+    expect(file.startsWith(toPosix(cache))).toBe(true);
     expect(readFileSync(file, "utf8")).toBe(text);
     const body = out.slice(0, out.lastIndexOf("\n[truncated"));
     expect(text.startsWith(body)).toBe(true);

@@ -15,7 +15,7 @@ The read-only command-line tool behind the [reverse-engineer](../../skills/engin
 | `decompile`        | Ghidra headless, cached per file: list functions, map a string to the functions that use it, return one function's C                                                                                       |
 | `managed`          | .NET (via `ilspycmd`) and APK/DEX/JAR (via `jadx`): decompile once, summarize, return one type                                                                                                             |
 
-`reverse-engineer <command> --help` documents each option. Results go to stdout, errors to stderr; exit code 0 means done, 1 a failed command, 2 wrong usage.
+`reverse-engineer <command> --help` documents each option. Results go to stdout, errors to stderr; exit code 0 means done, 1 a failed command, 2 wrong usage. `--pattern-file`, `--filter-file` and `--containing-file` read a value from a file, or from stdin with `-`, which avoids shell quoting.
 
 Design rules:
 

@@ -228,10 +228,9 @@ describe("ghidraWorkRoot", () => {
 });
 
 describe("cli", () => {
-  test("parseArgs maps positional path, numbers, booleans and dashes", () => {
-    expect(
-      parseArgs(search as never, ["./x", "--pattern", "a b", "--max", "5", "--ignore-case", "--glob=*.js"]),
-    ).toEqual({
+  test("parseArgs maps positional path, numbers, booleans and dashes", async () => {
+    const parse = (argv: string[]) => parseArgs(search as never, argv, async () => Buffer.alloc(0));
+    expect(await parse(["./x", "--pattern", "a b", "--max", "5", "--ignore-case", "--glob=*.js"])).toEqual({
       context: 120,
       include_deps: false,
       regex: false,
@@ -241,14 +240,14 @@ describe("cli", () => {
       ignore_case: true,
       glob: "*.js",
     });
-    expect(() => parseArgs(search as never, ["--nope", "1"])).toThrow("unknown option --nope");
+    await expect(parse(["--nope", "1"])).rejects.toThrow("unknown option --nope");
     // A boolean flag before the path must not take the path as its value.
-    expect(parseArgs(search as never, ["--ignore-case", "./app.asar", "--pattern", "x"])).toMatchObject({
+    expect(await parse(["--ignore-case", "./app.asar", "--pattern", "x"])).toMatchObject({
       path: "./app.asar",
       ignore_case: true,
       pattern: "x",
     });
-    expect(parseArgs(search as never, ["--ignore-case", "false", "./a", "--pattern", "x"])).toMatchObject({
+    expect(await parse(["--ignore-case", "false", "./a", "--pattern", "x"])).toMatchObject({
       ignore_case: false,
     });
   });

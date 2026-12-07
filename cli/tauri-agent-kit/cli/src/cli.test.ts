@@ -26,7 +26,7 @@ async function cli(...argv: string[]) {
   const code = await run(argv, {
     out: (text) => (out += text),
     err: (text) => (err += text),
-    stdin: async () => "from stdin\r\n",
+    stdin: async () => Buffer.from("from stdin\r\n"),
   });
   return { code, out, err };
 }
@@ -175,6 +175,48 @@ describe("command line", () => {
     ]);
   });
 
+  it("refuses a value that Git Bash rewrote or that is not text, before sending anything", async () => {
+    const shell = process.env.MSYSTEM;
+    process.env.MSYSTEM = "MINGW64";
+    const type = ["type-text", ...target, "--reference", "e1"];
+    try {
+      const refused = await cli(...type, "--text", "C:/Program Files/Git/api/v1");
+      expect(refused.code).toBe(2);
+      expect(refused.err).toContain("--text-file");
+    } finally {
+      if (shell === undefined) delete process.env.MSYSTEM;
+      else process.env.MSYSTEM = shell;
+    }
+    const file = join(directory, "ansi.txt");
+    writeFileSync(file, Buffer.from([0xe9]));
+    expect((await cli(...type, "--text-file", file)).err).toContain("UTF-8");
+    expect(requests).toEqual([]);
+    writeFileSync(file, Buffer.from("\uFEFFé\r\n", "utf16le"));
+    await cli(...type, "--text-file", file);
+    await cli(...type, "--text", "-h");
+    expect(requests.map((request) => request.params.text)).toEqual(["é", "-h"]);
+  });
+
+  it("shortens snapshot geometry and leaves out empty control fields", async () => {
+    const rect = { x: 21.200000762939453, y: -3 };
+    replies.snapshot = {
+      snapshotId: "s",
+      text: "hi",
+      controls: [
+        { reference: "s:0", role: null, value: "", rect, disabled: false },
+        { reference: "s:1", role: "tab", value: "", rect, disabled: true },
+      ],
+    };
+    expect(JSON.parse((await cli("snapshot", ...target)).out)).toEqual({
+      snapshotId: "s",
+      text: "hi",
+      controls: [
+        { reference: "s:0", value: "", rect: { x: 21.2, y: -3 } },
+        { reference: "s:1", role: "tab", value: "", rect: { x: 21.2, y: -3 }, disabled: true },
+      ],
+    });
+  });
+
   it("writes a screenshot to a PNG file and prints its absolute path", async () => {
     replies.screenshot = {
       data: png.toString("base64"),
@@ -199,7 +241,7 @@ describe("command line", () => {
     replies.click = new Error("stale_reference");
     const result = await cli("click", ...target, "--reference", "e1");
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("stale_reference");
+    expect(result.err).toContain("stale_reference. Run snapshot");
     const unknown = await cli("diagnose", "--instance-id", randomUUID());
     expect(unknown.code).toBe(1);
     expect(unknown.err).toContain("list-instances");

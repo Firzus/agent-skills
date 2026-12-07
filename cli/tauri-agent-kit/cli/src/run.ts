@@ -3,14 +3,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import metadata from "../package.json" with { type: "json" };
-import { commandHelp, parseArgs, rewrittenByGitBash, UsageError } from "./args.js";
+import { commandHelp, HelpRequest, parseArgs, UsageError } from "./args.js";
 import { manifests, request, resolveInstance } from "./bridge.js";
 import { commands, type Command } from "./commands.js";
 
 export interface Terminal {
   out(text: string): void;
   err(text: string): void;
-  stdin(): Promise<string>;
+  stdin(): Promise<Buffer>;
 }
 
 const captureSchema = z.object({
@@ -21,6 +21,36 @@ const captureSchema = z.object({
   height: z.number(),
   dpiScale: z.number(),
 });
+
+const hints: Record<string, string> = {
+  stale_reference: "Run snapshot and use a new reference.",
+  outside_viewport: "Run scroll, then snapshot, and use a new reference.",
+  occluded: "Another element covers the target. Run snapshot or screenshot to find it.",
+  target_not_allowed: "Disabled elements and password fields cannot be targeted.",
+  not_editable: "Choose an input, textarea or contenteditable element from snapshot.",
+  editable_target_lost_focus: "No text was entered. Run snapshot to see what took the focus.",
+  literal_single_line_text_required: "Remove the line breaks.",
+  webview_not_found: "Run list-targets for the current WebView labels.",
+  window_not_found: "Run list-targets for the current window labels.",
+};
+
+const snapshotSchema = z.looseObject({
+  controls: z.array(z.looseObject({ rect: z.record(z.string(), z.number()) })),
+});
+
+function compactSnapshot(result: unknown) {
+  const parsed = snapshotSchema.safeParse(result);
+  if (!parsed.success) return result;
+  const controls = parsed.data.controls.map(({ role, disabled, rect, ...control }) => ({
+    ...control,
+    ...(role ? { role } : {}),
+    ...(disabled ? { disabled } : {}),
+    rect: Object.fromEntries(
+      Object.entries(rect).map(([key, value]) => [key, Math.round(value * 10) / 10]),
+    ),
+  }));
+  return { ...parsed.data, controls };
+}
 
 function help(): string {
   const width = Math.max(...commands.map((command) => command.name.length));
@@ -70,6 +100,7 @@ async function execute(command: Command, args: Record<string, unknown>, signal?:
   if (command.advanced && !manifest.advanced)
     throw new Error("The application has not enabled advanced commands");
   const result = await request(manifest, command.method, params, signal);
+  if (command.name === "snapshot") return compactSnapshot(result);
   return command.name === "screenshot"
     ? saveScreenshot(result, String(params.webviewId), output as string | undefined)
     : result;
@@ -98,14 +129,8 @@ export async function run(
     terminal.err(`Unknown command: ${name}. Use --help.\n`);
     return 2;
   }
-  if (rest.includes("--help") || rest.includes("-h")) {
-    terminal.out(commandHelp(command));
-    return 0;
-  }
   try {
     const args = await parseArgs(command, rest, () => terminal.stdin());
-    const rewritten = rewrittenByGitBash(args);
-    if (rewritten) terminal.err(`${rewritten}\n`);
     const result =
       command.name === "list-instances"
         ? await listInstances(signal)
@@ -117,12 +142,17 @@ export async function run(
       );
     return 0;
   } catch (error) {
+    if (error instanceof HelpRequest) {
+      terminal.out(commandHelp(command));
+      return 0;
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (error instanceof UsageError) {
       terminal.err(`${message}\nSee: tauri-agent-kit ${command.name} --help\n`);
       return 2;
     }
-    terminal.err(`${command.name} failed: ${message}\n`);
+    const hint = Object.hasOwn(hints, message) ? `. ${hints[message]}` : "";
+    terminal.err(`${command.name} failed: ${message}${hint}\n`);
     return 1;
   }
 }

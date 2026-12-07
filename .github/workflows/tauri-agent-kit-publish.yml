@@ -141,6 +141,9 @@ jobs:
     needs: [plan, publish]
     runs-on: windows-latest
     steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       - name: Run the published CLI
         env:
           VERSION: ${{ needs.plan.outputs.version }}

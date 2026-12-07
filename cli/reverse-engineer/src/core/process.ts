@@ -1,15 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { copyFile, mkdir } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, join, normalize } from "node:path";
 
 export interface RunResult {
   code: number;
   log: string;
   timedOut: boolean;
 }
-
-/** Called with the process id of each third-party tool as it starts. */
-export const onToolStart = new Set<(pid: number) => void>();
 
 // Detached tools do not die with this process: stop the ones still running when it exits or when a
 // signal stops it (on a signal, Node exits without running exit handlers unless one is installed).
@@ -68,10 +65,7 @@ export function runTool(
   child.stdout?.on("data", append);
   child.stderr?.on("data", append);
   stopRunningOnExit();
-  if (child.pid !== undefined) {
-    running.add(child.pid);
-    for (const listener of onToolStart) listener(child.pid);
-  }
+  if (child.pid !== undefined) running.add(child.pid);
   return new Promise((resolve) => {
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -113,7 +107,7 @@ function killTree(pid: number | undefined, sync = false): void {
  * On Windows, a target whose name holds one of them is copied under a plain name first.
  */
 export async function launcherSafePath(path: string, stagingDir: string): Promise<string> {
-  if (process.platform !== "win32" || !/[%!^]/.test(basename(path))) return path;
+  if (process.platform !== "win32" || !/[%!^]/.test(basename(path))) return normalize(path);
   await mkdir(stagingDir, { recursive: true });
   const staged = join(stagingDir, basename(path).replace(/[%!^]/g, "_"));
   await copyFile(path, staged);

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename, extname, join, posix } from "node:path";
 import * as z from "zod";
 import { exists } from "../core/cache";
-import { formatSize, lineLocator, walk } from "../core/files";
+import { formatSize, lineLocator, walk, toPosix } from "../core/files";
 import { type AsarExtraction, extractAsar } from "../formats/asar";
 import { type ElectronLayout, locateElectron, readDeclaredIntegrity, readFuses } from "../formats/electron";
 import { identify } from "../formats/magic";
@@ -328,7 +328,9 @@ export type SurfaceOptions = Omit<z.output<typeof surfaceSchema>, "path">;
 export async function electronSurface(path: string, options: SurfaceOptions = {}): Promise<string> {
   const layout = await locateElectron(path);
   if (!layout.asar)
-    return `no app.asar found from ${path}. Pass the app directory, its resources directory or the .asar file.`;
+    throw new Error(
+      `no app.asar found from ${path}. Pass the app directory, its resources directory or the .asar file.`,
+    );
   const extraction = await extractAsar(layout.asar);
   const root = extraction.root;
   const out: string[] = [];
@@ -338,7 +340,7 @@ export async function electronSurface(path: string, options: SurfaceOptions = {}
     `app: ${pkg.productName ?? pkg.name ?? "?"} ${pkg.version ?? "?"}; main: ${pkg.main ?? "?"} -> ${mainRel ?? "unresolved"}`,
   );
   out.push(
-    `root: ${root} (${extraction.files} files, ${formatSize(extraction.bytes)}, ${extraction.cached ? "cached" : `extracted in ${extraction.seconds.toFixed(1)} s`}). Use search/read on this path.`,
+    `root: "${toPosix(root)}" (${extraction.files} files, ${formatSize(extraction.bytes)}, ${extraction.cached ? "cached" : `extracted in ${extraction.seconds.toFixed(1)} s`}). Use search/read on this path.`,
   );
   out.push(...(await integrityLines(layout, extraction)).map((l) => `integrity: ${l}`));
   const fuses = await readFuses(layout.binaries);

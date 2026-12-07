@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { copyFile, mkdir, open, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { artifactPath, exists, readJson, sha256, sha256File, writeJson } from "../core/cache";
 import { withLock } from "../core/lock";
+import { buildStaged } from "../core/staging";
 
 export interface AsarEntry {
   path: string;
@@ -126,27 +127,22 @@ export async function extractAsar(asar: string): Promise<AsarExtraction> {
   if (!pending) {
     pending = withLock(
       `${root}.lock`,
-      async () => (await cachedExtraction(asar, root)) ?? extractInto(asar, sha, root),
+      async () => (await cachedExtraction(asar, root)) ?? extract(asar, sha, root),
     ).finally(() => inFlight.delete(root));
     inFlight.set(root, pending);
   }
   return pending;
 }
 
-/** Extracts into a temporary sibling, then renames it into place, so readers never see a partial tree. */
-async function extractInto(asar: string, sha: string, root: string): Promise<AsarExtraction> {
+async function extract(asar: string, sha: string, root: string): Promise<AsarExtraction> {
   const started = Date.now();
-  const work = `${root}.tmp-${process.pid}-${Date.now()}`;
-  await mkdir(work, { recursive: true });
-  try {
-    return await fill(asar, sha, root, work, started);
-  } catch (error) {
-    await rm(work, { recursive: true, force: true });
-    throw error;
-  }
+  const result = await buildStaged(root, (work) => fill(asar, sha, root, work));
+  result.seconds = (Date.now() - started) / 1000;
+  await writeJson(`${root}.json`, result);
+  return result;
 }
 
-async function fill(asar: string, sha: string, root: string, work: string, started: number): Promise<AsarExtraction> {
+async function fill(asar: string, sha: string, root: string, work: string): Promise<AsarExtraction> {
   const header = await readAsarHeader(asar);
   const unpackedRoot = `${asar}.unpacked`;
   const result: AsarExtraction = {
@@ -194,44 +190,5 @@ async function fill(asar: string, sha: string, root: string, work: string, start
       if (actual !== entry.hash) result.mismatches.push({ path: entry.path, unpacked: entry.unpacked });
     }
   }
-  result.seconds = (Date.now() - started) / 1000;
-  await publish(work, root);
-  await writeJson(`${root}.json`, result);
   return result;
-}
-
-/**
- * Moves the new tree into place: an older tree is renamed aside, then deleted. Renames refused while
- * a file is open (a reader, an antivirus scan on Windows) are retried; if the swap still fails, the
- * older tree is put back. Older trees left by an interrupted run are deleted on the way.
- */
-async function publish(work: string, root: string): Promise<void> {
-  const parent = dirname(root);
-  const stale = `${basename(root)}.old-`;
-  for (const name of await readdir(parent).catch(() => [] as string[])) {
-    if (name.startsWith(stale)) await rm(join(parent, name), { recursive: true, force: true }).catch(() => {});
-  }
-  const old = `${root}.old-${process.pid}-${Date.now()}`;
-  const hadRoot = await exists(root);
-  if (hadRoot) await retrying(() => rename(root, old));
-  try {
-    await retrying(() => rename(work, root));
-  } catch (error) {
-    if (hadRoot) await rename(old, root).catch(() => {});
-    throw error;
-  }
-  await rm(old, { recursive: true, force: true }).catch(() => {});
-}
-
-/** Retries a rename that Windows refuses while another handle is open on the folder. */
-async function retrying(op: () => Promise<void>): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await op();
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (attempt >= 5 || (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES")) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
-    }
-  }
 }

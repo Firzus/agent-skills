@@ -36,7 +36,16 @@ The commands never run the target. They write only to their own cache, plus a pr
 | .NET assembly, APK, DEX, JAR | `re managed <path>` | `re managed <path> --type Name` or `re search <root> --pattern TEXT` |
 
 Command notes:
-- Quote patterns with single quotes. A value that starts with `--` needs `--pattern=VALUE`. In Git Bash on Windows, a value that starts with `/` is rewritten to a Windows path and finds nothing: put `MSYS_NO_PATHCONV=1` before `npx` and write paths as `C:/...`.
+- Quote values with single quotes. On Windows, run `npx`, not `npx.cmd`, which lets `cmd` interpret the arguments. When a value contains `"`, starts with `/` or is copied from the target, pass it through stdin or a file instead, because shells alter or run parts of it: `--pattern-file -`, `--filter-file -` or `--containing-file -`.
+
+```sh
+re search <path> --pattern-file - <<'EOF'
+"/api/v1"
+EOF
+```
+
+  In PowerShell: `'"/api/v1"' | re search <path> --pattern-file -`.
+- `search` does not look inside `.asar` files of a folder; it names them, so search each one by its path. Exit code 1 means the command failed, for example on an unsupported file; `0 matches` exits 0.
 - `electron-surface`: `--focus` filters IPC channels and lists matching identifiers in main and preload code, classes first with their method names. Give two or three short stems from the question and their synonyms, comma-separated (`audio,microphone,mic`). The addon section lists names that the addon contains and that JS calls: the JS to native boundary. IPC is grouped by call site, including app wrappers; the listen/send role is inferred from the callee name. Hash mismatches on unpacked `.node` files are common (signed after packaging): report them as unverified, not as tampering.
 - `binary-inventory`: the summary shows imports per library (the capability map), exports, the JS-visible names of a Node addon, and notable strings with offsets.
 - `decompile`: the first call runs a Ghidra analysis (about a minute for 1 MB) and caches every function. Give that first call a 10-minute shell timeout or run it in the background: a call stopped early starts the analysis again. The same applies to the first `managed` call on a large file. Later calls are instant. `--containing` maps a string to the functions that use it. Decompiled code is inferred structure: name what it calls (APIs, constants, strings).

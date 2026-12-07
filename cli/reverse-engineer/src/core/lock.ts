@@ -1,21 +1,18 @@
 import { mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { onToolStart } from "./process";
 
 interface Holder {
   pid: number;
-  toolPid?: number;
   startedAt: number;
 }
 
 // Longer than any job: a third-party tool is stopped after 15 minutes. Past this age the recorded
-// process ids may belong to other programs.
+// process id may belong to another program.
 const MAX_AGE_MS = 20 * 60_000;
 // A holder writes its content right after creating the file: an unreadable lock is only stale once old.
 const WRITE_GRACE_MS = 10_000;
 
-function alive(pid: number | undefined): boolean {
-  if (pid === undefined) return false;
+function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -43,8 +40,7 @@ function holder(file: string): Holder | undefined {
 function isStale(file: string): boolean {
   const current = holder(file);
   if (!current) return (age(file) ?? 0) > WRITE_GRACE_MS;
-  if (Date.now() - current.startedAt > MAX_AGE_MS) return true;
-  return !alive(current.pid) && !alive(current.toolPid);
+  return Date.now() - current.startedAt > MAX_AGE_MS || !alive(current.pid);
 }
 
 function remove(file: string): void {
@@ -81,9 +77,7 @@ function removeStale(file: string): void {
 
 /**
  * Runs a job while holding a lock file, across processes: each command is its own process, and two
- * of them must not build the same cache entry. A lock outlives its owner while the third-party tool
- * the owner started still runs, because that tool keeps writing to the entry.
- * The job must check the cache again: the previous holder may have filled it.
+ * of them must not build the same cache entry. The job must check the cache again: the previous holder may have filled it.
  */
 export async function withLock<T>(file: string, job: () => Promise<T>, pollMs = 250): Promise<T> {
   mkdirSync(dirname(file), { recursive: true });
@@ -105,15 +99,9 @@ export async function withLock<T>(file: string, job: () => Promise<T>, pollMs = 
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
-  const record = (pid: number) => {
-    self.toolPid = pid;
-    writeFileSync(file, JSON.stringify(self));
-  };
-  onToolStart.add(record);
   try {
     return await job();
   } finally {
-    onToolStart.delete(record);
     const current = holder(file);
     if (current?.pid === self.pid && current.startedAt === self.startedAt) remove(file);
   }

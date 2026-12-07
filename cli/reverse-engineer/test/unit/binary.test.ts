@@ -137,6 +137,6 @@ describe("binary_inventory", () => {
     expect(exports).toBe("demo_api\nexports: 1 total, showing 0..0");
     const notBinary = join(tempDir(), "a.txt");
     writeFileSync(notBinary, "text");
-    expect(await inventory(notBinary, { part: "summary", skip: 0, max: 1 })).toContain("not a PE, ELF or Mach-O");
+    await expect(inventory(notBinary, { part: "summary", skip: 0, max: 1 })).rejects.toThrow("not a PE, ELF or Mach-O");
   });
 });

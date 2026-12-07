@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { toPosix } from "./files";
 import { cacheRoot, ensureDir, sha256 } from "./cache";
 
 /** Maximum UTF-8 size of one tool response. */
@@ -28,5 +29,5 @@ export async function fit(text: string, label: string, limit = maxBytes()): Prom
   if (cut > 0) head = head.slice(0, cut);
   const shown = head.split("\n").length;
   const total = text.split("\n").length;
-  return `${head}\n[truncated: ${shown}/${total} lines shown. Full output (${size} B): ${file} . Page it with read <file> --start LINE, or filter it with search <file> --pattern TEXT.]`;
+  return `${head}\n[truncated: ${shown}/${total} lines shown. Full output (${size} B): page it with read "${toPosix(file)}" --start LINE, or filter it with search "${toPosix(file)}" --pattern TEXT]`;
 }

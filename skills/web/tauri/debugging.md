@@ -26,7 +26,8 @@ processes can be distinguished from pre-existing ones.
 ## Observe, act, verify
 
 Each step is one shell command that prints JSON. `<command> --help` gives its
-exact options:
+exact options. On Windows, run `npx`, not `npx.cmd`, which lets `cmd` interpret
+the arguments. Redirect a long snapshot to a file and search it there.
 
 ```powershell
 npx --yes tauri-agent-kit@0.1.0-alpha.3 snapshot --instance-id <uuid> --webview-id main
@@ -57,15 +58,18 @@ target, or a specific inspection limitation is recorded.
 - After timeout or cancellation, an action may already have executed. Observe
   the resulting state before deciding the next step; never automatically
   repeat an uncertain write.
-- Text entry and submission are separate actions. `type-text` does not
-  press Enter; use `press-key`. For text with quotes or special characters, or
-  a secret, pass `--text-file <path>`, or `-` to read stdin.
+- Text entry and submission are separate actions. `type-text` inserts
+  at the clicked position without clearing the field or pressing Enter; use
+  `press-key` for Enter. Pass text that contains quotes, special characters or a
+  leading `/` with `--text-file <path>`, or `-` to read stdin.
+- Password fields are refused, and text typed in other fields appears in later
+  snapshots: ask the user to enter secrets themselves.
 - Keep the default `--mode webview` for document interactions. When testing
   Windows input behavior, select `--mode windows`, reserve the desktop, and
   confirm the intended foreground window. On occlusion, focus, or integrity
   rejection, inspect the cause; do not bypass checks or elevate automatically.
   A WebView-mode success does not validate click-through.
-  [Native input boundaries](../../../cli/tauri-agent-kit/docs/security.md)
+  [Native input boundaries](https://github.com/Firzus/agent-skills/blob/main/cli/tauri-agent-kit/docs/security.md)
 
 ## Choose evidence that proves the claim
 
@@ -82,7 +86,7 @@ Pass `nextCursor` to `--after` for further pages, not `latestCursor`. Missing co
 values or IPC payloads are intentional; inspect existing redacted app logs
 when details are necessary. Read [integration](agent-kit.md) before adding
 instrumentation or considering advanced commands.
-[Diagnostic limits](../../../cli/tauri-agent-kit/docs/security.md)
+[Diagnostic limits](https://github.com/Firzus/agent-skills/blob/main/cli/tauri-agent-kit/docs/security.md)
 
 ## Without agent-kit
 

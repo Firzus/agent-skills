@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Command } from "./commands.js";
 
 export class UsageError extends Error {}
+export class HelpRequest extends Error {}
 
 interface Field {
   type?: string;
@@ -15,6 +16,26 @@ interface Field {
 
 const fileKeys = new Set(["text", "expression", "args"]);
 const flag = (key: string) => `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+
+function decode(option: string, data: Buffer): string {
+  const utf16 = data[0] === 0xff && data[1] === 0xfe;
+  try {
+    return new TextDecoder(utf16 ? "utf-16le" : "utf-8", { fatal: true })
+      .decode(data)
+      .replace(/\r?\n$/, "");
+  } catch {
+    throw new UsageError(`${option}: the content is not valid UTF-8`);
+  }
+}
+
+function refuseRewritten(key: string, option: string, value: string) {
+  if (!process.env.MSYSTEM || key === "output") return;
+  if (!/\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
+  const remedy = fileKeys.has(key) ? `pass the value with ${option}-file, or ` : "";
+  throw new UsageError(
+    `Git Bash rewrote ${option} to "${value}". Nothing was sent: ${remedy}put MSYS_NO_PATHCONV=1 before the command.`,
+  );
+}
 
 function specification(command: Command) {
   const schema = z.toJSONSchema(command.schema, { io: "input" });
@@ -43,7 +64,7 @@ function convert(option: string, field: Field, value: string): unknown {
 export async function parseArgs(
   command: Command,
   argv: string[],
-  stdin: () => Promise<string>,
+  stdin: () => Promise<Buffer>,
 ): Promise<Record<string, unknown>> {
   const { fields, required } = specification(command);
   const options = new Map<string, { key: string; file: boolean }>();
@@ -55,8 +76,10 @@ export async function parseArgs(
   let advanced = false;
   for (let index = 0; index < argv.length; index++) {
     const token = argv[index]!;
+    if (token === "--help" || token === "-h") throw new HelpRequest();
     if (!token.startsWith("--")) throw new UsageError(`Unexpected argument: ${token}`);
     if (command.advanced && token === "--advanced") {
+      if (advanced) throw new UsageError("--advanced given twice");
       advanced = true;
       continue;
     }
@@ -86,10 +109,8 @@ export async function parseArgs(
   const values: Record<string, unknown> = {};
   for (const [key, { option, value, file }] of given) {
     let text = value;
-    if (file) {
-      text = value === "-" ? await stdin() : await readFile(value, "utf8");
-      text = text.replace(/^﻿/, "").replace(/\r?\n$/, "");
-    }
+    if (file) text = decode(option, value === "-" ? await stdin() : await readFile(value));
+    else refuseRewritten(key, option, value);
     values[key] = convert(option, fields.get(key)!, text);
   }
   const parsed = command.schema.safeParse(values);
@@ -100,17 +121,6 @@ export async function parseArgs(
         .join("\n"),
     );
   return parsed.data;
-}
-
-export function rewrittenByGitBash(
-  args: Record<string, unknown>,
-  environment = process.env,
-): string | undefined {
-  if (!environment.MSYSTEM) return undefined;
-  for (const [key, value] of Object.entries(args))
-    if (key !== "output" && typeof value === "string" && /^[a-z]:\/(?:[^/]+\/)*Git\//i.test(value))
-      return `Note: Git Bash may have rewritten ${flag(key)} to "${value}". Use PowerShell, or put MSYS_NO_PATHCONV=1 before the command.`;
-  return undefined;
 }
 
 function notes(field: Field): string {
@@ -139,7 +149,8 @@ export function commandHelp(command: Command): string {
     const type = field.enum?.join("|") ?? (field.type === "object" ? "json" : field.type);
     const option = `${flag(key)} <${type}>`;
     rows.push([option, notes(field)]);
-    if (required.includes(key)) usage.push(option);
+    if (required.includes(key))
+      usage.push(fileKeys.has(key) ? `(${option} | ${flag(key)}-file <path>)` : option);
     if (fileKeys.has(key))
       rows.push([
         `${flag(key)}-file <path>`,

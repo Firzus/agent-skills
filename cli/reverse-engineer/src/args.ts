@@ -1,8 +1,16 @@
+import { readFile } from "node:fs/promises";
 import * as z from "zod";
+import { toPosix } from "./core/files";
 import type { Tool } from "./tools/types";
 
 /** A mistake in the command line itself, as opposed to a failure of the command. */
 export class UsageError extends Error {}
+
+/** `--help` found where an option is expected, not as the value of another option. */
+export class HelpRequest extends Error {}
+
+/** Free text that shells may alter: each of these options also has a `-file` form. */
+const FILE_KEYS = new Set(["pattern", "filter", "containing"]);
 
 interface Field {
   type?: string;
@@ -38,19 +46,49 @@ function convert(option: string, field: Field, value: string): unknown {
   return value;
 }
 
+/** Decodes a value file: UTF-8, or the UTF-16 that Windows PowerShell writes. The final newline is dropped. */
+function decode(option: string, data: Buffer): string {
+  const utf16 = data[0] === 0xff && data[1] === 0xfe;
+  try {
+    const text = new TextDecoder(utf16 ? "utf-16le" : "utf-8", { fatal: true }).decode(data);
+    return text.replace(/\r?\n$/, "");
+  } catch {
+    throw new UsageError(`${option}: the content is not valid UTF-8`);
+  }
+}
+
+/**
+ * Git Bash rewrites an argument such as `/api/v1` to `C:/Program Files/Git/api/v1` before this process
+ * starts: a search for it would wrongly report no match.
+ */
+function refuseRewritten(key: string, value: string): void {
+  if (!process.env.MSYSTEM || !/\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
+  const remedy = FILE_KEYS.has(key) ? `pass the value with ${flag(key)}-file, or ` : "";
+  throw new UsageError(
+    `Git Bash rewrote ${flag(key)} to "${value}": ${remedy}put MSYS_NO_PATHCONV=1 before the command and write <path> as C:/...`,
+  );
+}
+
 /** Reads `<path>` and `--key value` pairs, then validates them against the command's schema. */
-export function parseArgs(tool: Tool, argv: string[]): Record<string, unknown> {
+export async function parseArgs(
+  tool: Tool,
+  argv: string[],
+  stdin: () => Promise<Buffer>,
+): Promise<Record<string, unknown>> {
   const { properties, required } = specOf(tool);
   const args: Record<string, unknown> = {};
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i] as string;
+    if (token === "--help" || token === "-h") throw new HelpRequest();
     if (!token.startsWith("--")) {
       if (args.path !== undefined) throw new UsageError(`unexpected argument: ${token}`);
       args.path = token;
       continue;
     }
     const [name, inline] = token.slice(2).split(/=(.*)/s, 2) as [string, string | undefined];
-    const key = name.replace(/-/g, "_");
+    const given = name.replace(/-/g, "_");
+    const fromFile = given.endsWith("_file") && FILE_KEYS.has(given.slice(0, -5));
+    const key = fromFile ? given.slice(0, -5) : given;
     const field = Object.hasOwn(properties, key) ? properties[key] : undefined;
     if (!field) throw new UsageError(`unknown option --${name} for ${tool.name}`);
     if (args[key] !== undefined) throw new UsageError(`${flag(key)} given twice`);
@@ -61,8 +99,14 @@ export function parseArgs(tool: Tool, argv: string[]): Record<string, unknown> {
     } else if (value === undefined) {
       value = argv[++i];
       if (value === undefined || value.startsWith("--"))
-        throw new UsageError(`missing value for ${flag(key)} (a value that starts with -- needs ${flag(key)}=VALUE)`);
+        throw new UsageError(`missing value for --${name} (a value that starts with -- needs --${name}=VALUE)`);
     }
+    if (fromFile) {
+      const source = value as string;
+      args[key] = decode(`--${name}`, source === "-" ? await stdin() : await readFile(source));
+      continue;
+    }
+    if (key !== "path") refuseRewritten(key, value as string);
     args[key] = convert(flag(key), field, value as string);
   }
   for (const key of required) {
@@ -71,20 +115,9 @@ export function parseArgs(tool: Tool, argv: string[]): Record<string, unknown> {
   const parsed = tool.schema.safeParse(args);
   if (!parsed.success)
     throw new UsageError(parsed.error.issues.map((i) => `${flag(String(i.path[0]))}: ${i.message}`).join("\n"));
-  return parsed.data;
-}
-
-/**
- * Git Bash rewrites an argument such as `/api/v1` to `C:/Program Files/Git/api/v1` before this process
- * starts, so a search would report no match without a hint.
- */
-export function rewrittenByGitBash(args: Record<string, unknown>, env = process.env): string | undefined {
-  if (!env.MSYSTEM) return undefined;
-  for (const [key, value] of Object.entries(args)) {
-    if (key !== "path" && typeof value === "string" && /^[a-z]:\/(?:[^/]+\/)*Git\//i.test(value))
-      return `note: Git Bash may have rewritten ${flag(key)} to "${value}"; if so, put MSYS_NO_PATHCONV=1 before the command and write <path> as C:/...`;
-  }
-  return undefined;
+  const { path, ...options } = parsed.data as { path: string };
+  // Forward slashes survive an unquoted paste into Git Bash; `\\?\` and network paths need their backslashes.
+  return { ...options, path: path.startsWith("\\\\") ? path : toPosix(path) };
 }
 
 const valueOf = (field: Field): string => (field.enum ? `<${field.enum.join("|")}>` : `<${field.type}>`);
@@ -112,6 +145,8 @@ export function commandHelp(tool: Tool): string {
   for (const [key, field] of options) {
     const notes = [field.description, ...limits(field)].filter(Boolean).join("; ");
     rows.push([field.type === "boolean" ? flag(key) : `${flag(key)} ${valueOf(field)}`, notes]);
+    if (FILE_KEYS.has(key))
+      rows.push([`${flag(key)}-file <file>`, `Read ${flag(key)} from a file, or from stdin with -`]);
   }
   const width = Math.min(30, Math.max(...rows.map(([name]) => name.length)));
   return [

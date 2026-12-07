@@ -53,7 +53,7 @@ export const commands: Command[] = [
   ),
   command(
     "snapshot",
-    "Observe DOM controls and text. Each snapshot invalidates earlier references.",
+    "Observe up to 300 DOM controls and the text. Invalidates earlier references.",
     target,
   ),
   command("screenshot", "Save the WebView viewport pixels, not the desktop composition.", {
@@ -65,10 +65,14 @@ export const commands: Command[] = [
       .describe("PNG file to write or replace; default: a new file in the temp folder"),
   }),
   command("click", "Click an observed element.", reference),
-  command("type-text", "Enter single-line text in an observed editable element. Does not submit.", {
-    ...reference,
-    text: z.string().max(16384),
-  }),
+  command(
+    "type-text",
+    "Insert single-line text where a click lands in an editable element. Does not clear or submit.",
+    {
+      ...reference,
+      text: z.string().max(16384),
+    },
+  ),
   command("press-key", "Press one key in the WebView.", {
     ...target,
     key: z.enum([

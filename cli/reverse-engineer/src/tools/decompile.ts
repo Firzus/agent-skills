@@ -5,8 +5,10 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as z from "zod";
 import { artifactPath, cacheRoot, exists, sha256File } from "../core/cache";
+import { toPosix } from "../core/files";
 import { withLock } from "../core/lock";
 import { launcherSafePath, type RunResult, runTool } from "../core/process";
+import { buildStaged } from "../core/staging";
 import { toolDirs, toolEnv, toolsRoot } from "../core/thirdParty";
 import { defineTool } from "./types";
 
@@ -138,28 +140,28 @@ async function importAndExport(
   extra: string[] = [],
 ): Promise<RunResult> {
   await ensureWorkRoot();
-  await rm(projectDir, { recursive: true, force: true });
-  await mkdir(projectDir, { recursive: true });
   const budget = process.env.REVERSE_ENGINEER_DECOMPILE_BUDGET ?? "150";
   const input = await launcherSafePath(path, join(dirname(projectDir), "input"));
-  return runHeadless(
-    ghidra,
-    [
-      projectDir,
-      "re",
-      "-import",
-      input,
-      "-scriptPath",
-      await stagedScriptDir(),
-      "-postScript",
-      "ExportDecompiled.java",
-      outDir,
-      budget,
-      ...extra,
-      "-analysisTimeoutPerFile",
-      "600",
-    ],
-    900_000,
+  return buildStaged(projectDir, async (work) =>
+    runHeadless(
+      ghidra,
+      [
+        work,
+        "re",
+        "-import",
+        input,
+        "-scriptPath",
+        await stagedScriptDir(),
+        "-postScript",
+        "ExportDecompiled.java",
+        outDir,
+        budget,
+        ...extra,
+        "-analysisTimeoutPerFile",
+        "600",
+      ],
+      900_000,
+    ),
   );
 }
 
@@ -192,27 +194,30 @@ async function analyze(path: string): Promise<Analysis> {
     const projectDir = join(ghidraWorkRoot(), sha.slice(0, 16), "ghidra-project");
     const index = join(outDir, "functions.tsv");
     let seconds = 0;
-    const done = join(outDir, "status.txt");
     let fresh = false;
+    const complete = async (out: string) =>
+      (await exists(join(out, "status.txt"))) &&
+      (await exists(join(out, "functions.tsv"))) &&
+      (await exists(join(out, "strings.tsv")));
     const build = async () => {
-      if (await exists(done)) return;
+      if (await complete(outDir)) return;
       fresh = true;
       const ghidra = await findGhidra();
       if (!ghidra)
         throw new Error(
           `Ghidra not found. Install Ghidra and JDK 21 into ${toolsRoot()} (references/install-tools.md in the reverse-engineer skill), or set GHIDRA_INSTALL_DIR. Meanwhile use binary-inventory.`,
         );
-      await rm(dir, { recursive: true, force: true });
       const started = Date.now();
-      const { code, log, timedOut } = await importAndExport(ghidra, path, projectDir, outDir);
+      await buildStaged(dir, async (work) => {
+        const { code, log, timedOut } = await importAndExport(ghidra, path, projectDir, join(work, "out"));
+        if (!(await complete(join(work, "out"))))
+          throw new Error(
+            `Ghidra headless ${timedOut ? "timed out" : `failed (exit ${code})`}. Log tail:\n${log.slice(-1500)}`,
+          );
+      });
       seconds = (Date.now() - started) / 1000;
-      if (!(await exists(done))) {
-        throw new Error(
-          `Ghidra headless ${timedOut ? "timed out" : `failed (exit ${code})`}. Log tail:\n${log.slice(-1500)}`,
-        );
-      }
     };
-    if (!(await exists(done))) await withLock(`${dir}.lock`, build);
+    if (!(await complete(outDir))) await withLock(`${dir}.lock`, build);
     const functions = (await readFile(index, "utf8"))
       .split(/\r?\n/)
       .filter(Boolean)
@@ -312,7 +317,11 @@ async function decompileOne(path: string, analysis: Analysis, address: string): 
       )
     : await importAndExport(ghidra, path, analysis.projectDir, analysis.outDir, [address]);
   const decompiled = (await loadDecompiled(analysis.outDir)).get(address);
-  if (!decompiled) throw new Error(`decompilation of ${address} failed (exit ${code}):\n${log.slice(-1200)}`);
+  if (!decompiled) {
+    // An interrupted run can leave an unusable project: without it, the next call rebuilds one.
+    if (code !== 0) await rm(analysis.projectDir, { recursive: true, force: true }).catch(() => {});
+    throw new Error(`decompilation of ${address} failed (exit ${code}):\n${log.slice(-1200)}`);
+  }
   return decompiled;
 }
 
@@ -323,7 +332,7 @@ export async function decompile(path: string, options: DecompileOptions): Promis
   if (analysis.fresh) {
     const status = (await readFile(join(analysis.outDir, "status.txt"), "utf8")).trim();
     out.push(
-      `ghidra: analyzed ${basename(path)} in ${analysis.seconds.toFixed(0)} s; ${code.length} functions; ${status}; cache ${analysis.outDir}`,
+      `ghidra: analyzed ${basename(path)} in ${analysis.seconds.toFixed(0)} s; ${code.length} functions; ${status}; cache ${toPosix(analysis.outDir)}`,
     );
   }
 
@@ -341,7 +350,9 @@ export async function decompile(path: string, options: DecompileOptions): Promis
     }
     const target = matches.find((m) => m.name === options.function) ?? (matches[0] as FunctionRow);
     const decompiled = await withLock(`${analysis.dir}.lock`, () => decompileOne(path, analysis, target.address));
-    out.push(`// ${target.address} ${target.name} | ${target.signature} | ${decompiled.file}:${decompiled.line}`);
+    out.push(
+      `// ${target.address} ${target.name} | ${target.signature} | ${toPosix(decompiled.file)}:${decompiled.line}`,
+    );
     out.push(decompiled.text.trimEnd());
     return out.join("\n");
   }
@@ -357,7 +368,7 @@ export async function decompile(path: string, options: DecompileOptions): Promis
     }
     const inCode: string[] = [];
     for (const d of (await loadDecompiled(analysis.outDir)).values()) {
-      if (d.text.toLowerCase().includes(needle)) inCode.push(`  ${d.address} ${d.name} (${d.file}:${d.line})`);
+      if (d.text.toLowerCase().includes(needle)) inCode.push(`  ${d.address} ${d.name} (${toPosix(d.file)}:${d.line})`);
     }
     out.push(`decompiled functions mentioning it (${inCode.length}):`, ...inCode.slice(0, 30));
     out.push("next: decompile <path> --function ADDRESS");
@@ -371,7 +382,7 @@ export async function decompile(path: string, options: DecompileOptions): Promis
   );
   for (const f of slice) out.push(`  ${f.address} ${f.name} ${f.size} B  ${f.signature.slice(0, 120)}`);
   out.push(
-    `full index: ${join(analysis.outDir, "functions.tsv")}; all decompiled C: ${join(analysis.outDir, "decompiled.c")} (use search on it)`,
+    `full index: "${toPosix(join(analysis.outDir, "functions.tsv"))}"; all decompiled C: "${toPosix(join(analysis.outDir, "decompiled.c"))}" (use search on it)`,
   );
   return out.join("\n");
 }

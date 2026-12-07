@@ -1,11 +1,12 @@
 import pkg from "../package.json" with { type: "json" };
-import { commandHelp, parseArgs, rewrittenByGitBash, UsageError } from "./args";
+import { commandHelp, HelpRequest, parseArgs, UsageError } from "./args";
 import { fit } from "./core/budget";
 import { tools } from "./tools/index";
 
 export interface Output {
   out(text: string): void;
   err(text: string): void;
+  stdin(): Promise<Buffer>;
 }
 
 function help(): string {
@@ -47,17 +48,15 @@ export async function run(argv: string[], output: Output): Promise<number> {
     output.err(`unknown command: ${command}\ncommands: ${tools.map((t) => t.name).join(", ")}`);
     return 2;
   }
-  if (rest.includes("--help") || rest.includes("-h")) {
-    output.out(commandHelp(tool));
-    return 0;
-  }
   try {
-    const args = parseArgs(tool, rest);
-    const note = rewrittenByGitBash(args);
-    if (note) output.err(note);
+    const args = await parseArgs(tool, rest, () => output.stdin());
     output.out(await fit(await tool.run(args as never), tool.name));
     return 0;
   } catch (error) {
+    if (error instanceof HelpRequest) {
+      output.out(commandHelp(tool));
+      return 0;
+    }
     const message = error instanceof Error ? error.message : String(error);
     if (error instanceof UsageError) {
       output.err(`${message}\nsee: reverse-engineer ${tool.name} --help`);

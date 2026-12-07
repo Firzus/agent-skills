@@ -2,7 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import * as z from "zod";
 import { sha256File } from "../core/cache";
-import { formatSize, hex, readAt, walk } from "../core/files";
+import { formatSize, hex, readAt, walk, toPosix } from "../core/files";
 import { FUSE_SENTINEL, locateElectron } from "../formats/electron";
 import { type Identity, identify } from "../formats/magic";
 import { zipFlavor, zipNames } from "../formats/zip";
@@ -64,7 +64,9 @@ async function triageDirectory(path: string): Promise<string> {
   const lines = [`directory: ${path}`];
   const electron = await locateElectron(path);
   if (electron.asar) {
-    lines.push(`electron: archive ${electron.asar}; binaries: ${electron.binaries.join(", ") || "none found"}`);
+    lines.push(
+      `electron: archive ${toPosix(electron.asar)}; binaries: ${electron.binaries.map(toPosix).join(", ") || "none found"}`,
+    );
   }
   const byExt = new Map<string, number>();
   const notable: { rel: string; size: number }[] = [];
