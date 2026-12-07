@@ -27,7 +27,8 @@ processes can be distinguished from pre-existing ones.
 
 Each step is one shell command that prints JSON. `<command> --help` gives its
 exact options. On Windows, run `npx`, not `npx.cmd`, which lets `cmd` interpret
-the arguments. Redirect a long snapshot to a file and search it there.
+the arguments. If a script policy blocks `npx`, use `npx.cmd` and pass free text
+only through the `-file` options. Redirect a long snapshot to a file and search it there.
 
 ```powershell
 npx --yes tauri-agent-kit@0.1.0-alpha.3 snapshot --instance-id <uuid> --webview-id main
@@ -61,7 +62,9 @@ target, or a specific inspection limitation is recorded.
 - Text entry and submission are separate actions. `type-text` inserts
   at the clicked position without clearing the field or pressing Enter; use
   `press-key` for Enter. Pass text that contains quotes, special characters or a
-  leading `/` with `--text-file <path>`, or `-` to read stdin.
+  leading `/` with `--text-file <path>`, or `-` to read stdin. Windows PowerShell
+  5.1 turns non-ASCII characters on stdin into `?`: there, write the text to a
+  file first (`'café' > text.txt`).
 - Password fields are refused, and text typed in other fields appears in later
   snapshots: ask the user to enter secrets themselves.
 - Keep the default `--mode webview` for document interactions. When testing

@@ -12,7 +12,7 @@ There is no TCP listener and no public CDP endpoint. The plugin calls WebView2 A
 
 Reads and ordinary UI actions share the authenticated development session. Advanced evaluation and IPC require `--advanced` on the command and enablement in the application. Whoever runs the CLI can add the flag, so it only guards against accidental use: the application setting, off by default, is the effective gate. The Rust dispatcher enforces it regardless of the client. Arbitrary JavaScript can access the selected page's allowed IPC and other page privileges. Evaluation is not read-only.
 
-`invoke_command` uses the actual frontend IPC path; application command permissions are still enforced by Tauri. IPC reporting is a separate Tauri plugin command requiring `agent-kit:allow-record-ipc`.
+`invoke-command` uses the actual frontend IPC path; application command permissions are still enforced by Tauri. IPC reporting is a separate Tauri plugin command requiring `agent-kit:allow-record-ipc`.
 
 Windows input checks the exact owning top-level window, foreground state and hit test. It refuses to type into a different foreground window or click through to another application's window. This cannot eliminate the race with a human or another process changing foreground after the check; reserve the desktop during native tests. WebView mode does not validate Windows click-through behavior.
 

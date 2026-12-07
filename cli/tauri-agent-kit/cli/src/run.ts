@@ -30,6 +30,8 @@ const hints: Record<string, string> = {
   not_editable: "Choose an input, textarea or contenteditable element from snapshot.",
   editable_target_lost_focus: "No text was entered. Run snapshot to see what took the focus.",
   literal_single_line_text_required: "Remove the line breaks.",
+  javascript_exception:
+    "The expression or the command failed. Return the error text from a try/catch to read it.",
   webview_not_found: "Run list-targets for the current WebView labels.",
   window_not_found: "Run list-targets for the current window labels.",
 };

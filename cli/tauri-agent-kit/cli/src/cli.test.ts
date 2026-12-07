@@ -183,6 +183,7 @@ describe("command line", () => {
       const refused = await cli(...type, "--text", "C:/Program Files/Git/api/v1");
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--text-file");
+      expect((await cli(...type, "--text", "C:/Users/me/AppData/Local/Temp/x")).code).toBe(2);
     } finally {
       if (shell === undefined) delete process.env.MSYSTEM;
       else process.env.MSYSTEM = shell;

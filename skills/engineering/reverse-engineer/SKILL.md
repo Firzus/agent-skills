@@ -44,7 +44,7 @@ re search <path> --pattern-file - <<'EOF'
 EOF
 ```
 
-  In PowerShell: `'"/api/v1"' | re search <path> --pattern-file -`.
+  In PowerShell: `'"/api/v1"' | re search <path> --pattern-file -`. Windows PowerShell 5.1 turns non-ASCII characters on stdin into `?`: there, write the value to a file (`'café' > p.txt`) and pass `--pattern-file p.txt`.
 - `search` does not look inside `.asar` files of a folder; it names them, so search each one by its path. Exit code 1 means the command failed, for example on an unsupported file; `0 matches` exits 0.
 - `electron-surface`: `--focus` filters IPC channels and lists matching identifiers in main and preload code, classes first with their method names. Give two or three short stems from the question and their synonyms, comma-separated (`audio,microphone,mic`). The addon section lists names that the addon contains and that JS calls: the JS to native boundary. IPC is grouped by call site, including app wrappers; the listen/send role is inferred from the callee name. Hash mismatches on unpacked `.node` files are common (signed after packaging): report them as unverified, not as tampering.
 - `binary-inventory`: the summary shows imports per library (the capability map), exports, the JS-visible names of a Node addon, and notable strings with offsets.

@@ -28,7 +28,7 @@ describe("command line", () => {
   test("command help documents each option with its type, limits and default", async () => {
     const help = await cli("search", "--help");
     expect(help.code).toBe(0);
-    expect(help.out).toContain("reverse-engineer search <path> --pattern <string> [options]");
+    expect(help.out).toContain("reverse-engineer search <path> (--pattern <string> | --pattern-file <file>) [options]");
     expect(help.out).toMatch(/--ignore-case\b/);
     expect(help.out).toMatch(/--max <integer>.*1\.\.500.*default 40/);
     expect((await cli("binary-inventory", "--help")).out).toMatch(/--part <summary\|sections\|/);
@@ -82,6 +82,10 @@ describe("command line", () => {
       const refused = await cli("search", file, "--pattern", rewritten);
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--pattern-file");
+      expect((await cli("search", file, "--pattern", "C:/Users/me/AppData/Local/Temp/x")).code).toBe(2);
+      process.env.MSYS_NO_PATHCONV = "1";
+      expect((await cli("search", file, "--pattern", rewritten)).code).toBe(0);
+      delete process.env.MSYS_NO_PATHCONV;
       expect((await cli("search", file, "--pattern-file", file)).out).toContain("1 matches");
     } finally {
       if (shell === undefined) delete process.env.MSYSTEM;
@@ -107,6 +111,15 @@ describe("command line", () => {
     const file = join(tempDir(), "a.txt");
     writeFileSync(file, "one -h two\n");
     expect((await cli("search", file, "--pattern", "-h")).out).toContain("1 matches");
+    let read = false;
+    const stdin = async () => {
+      read = true;
+      return Buffer.alloc(0);
+    };
+    const silent = { out: () => {}, err: () => {}, stdin };
+    expect(await run(["search", file, "--pattern-file", "-", "--help"], silent)).toBe(0);
+    expect(await run(["search", file, "--pattern-file", "-", "--nope"], silent)).toBe(2);
+    expect(read).toBe(false);
     expect((await cli("search", "-h")).out).toContain("usage: reverse-engineer search");
   });
 
@@ -117,6 +130,8 @@ describe("command line", () => {
       ["binary-inventory", file],
       ["managed", file],
       ["electron-surface", file],
+      ["buildinfo", file],
+      ["decompile", file],
       ["read", file, "--start", "9"],
     ])
       expect(await cli(...argv), argv[0]).toMatchObject({ code: 1, out: "" });

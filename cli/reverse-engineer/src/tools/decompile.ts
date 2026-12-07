@@ -5,11 +5,12 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as z from "zod";
 import { artifactPath, cacheRoot, exists, sha256File } from "../core/cache";
-import { toPosix } from "../core/files";
+import { readAt, toPosix } from "../core/files";
 import { withLock } from "../core/lock";
 import { launcherSafePath, type RunResult, runTool } from "../core/process";
 import { buildStaged } from "../core/staging";
 import { toolDirs, toolEnv, toolsRoot } from "../core/thirdParty";
+import { identify } from "../formats/magic";
 import { defineTool } from "./types";
 
 /** Finds a Ghidra install: GHIDRA_INSTALL_DIR, the tools root, then usual parent directories (newest version first). */
@@ -326,6 +327,9 @@ async function decompileOne(path: string, analysis: Analysis, address: string): 
 }
 
 export async function decompile(path: string, options: DecompileOptions): Promise<string> {
+  const { kind, format } = identify(await readAt(path, 0, 65536));
+  if (kind === "text" || kind === "zip" || kind === "asar")
+    throw new Error(`${path}: ${format} is not native code; use triage <path>`);
   const analysis = await analyze(path);
   const out: string[] = [];
   const code = analysis.functions.filter((f) => f.kind === "code");
@@ -349,6 +353,12 @@ export async function decompile(path: string, options: DecompileOptions): Promis
       return out.join("\n");
     }
     const target = matches.find((m) => m.name === options.function) ?? (matches[0] as FunctionRow);
+    if (target.kind !== "code") {
+      out.push(
+        `${target.address} ${target.name} is ${target.kind === "thunk" ? "a thunk, a jump to another function" : "imported"}: no code to decompile. ${target.signature}`,
+      );
+      return out.join("\n");
+    }
     const decompiled = await withLock(`${analysis.dir}.lock`, () => decompileOne(path, analysis, target.address));
     out.push(
       `// ${target.address} ${target.name} | ${target.signature} | ${toPosix(decompiled.file)}:${decompiled.line}`,

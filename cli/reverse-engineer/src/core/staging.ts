@@ -8,22 +8,28 @@ import { exists } from "./cache";
  * Call it under the lock of the target: folders left by interrupted builds are deleted on the way.
  */
 export async function buildStaged<T>(target: string, fill: (work: string) => Promise<T>): Promise<T> {
-  const parent = dirname(target);
-  const leftovers = [`${basename(target)}.tmp-`, `${basename(target)}.old-`];
-  for (const name of await readdir(parent).catch(() => [] as string[])) {
-    if (leftovers.some((prefix) => name.startsWith(prefix)))
-      await rm(join(parent, name), { recursive: true, force: true }).catch(() => {});
-  }
+  await removeLeftovers(target);
   const suffix = `${process.pid}-${Date.now()}`;
   const work = `${target}.tmp-${suffix}`;
   await mkdir(work, { recursive: true });
   try {
     const result = await fill(work);
     await publish(work, target, `${target}.old-${suffix}`);
+    // A tool still running at the start may have released its folder since.
+    await removeLeftovers(target);
     return result;
   } catch (error) {
     await rm(work, { recursive: true, force: true }).catch(() => {});
     throw error;
+  }
+}
+
+async function removeLeftovers(target: string): Promise<void> {
+  const parent = dirname(target);
+  const prefixes = [`${basename(target)}.tmp-`, `${basename(target)}.old-`];
+  for (const name of await readdir(parent).catch(() => [] as string[])) {
+    if (prefixes.some((prefix) => name.startsWith(prefix)))
+      await rm(join(parent, name), { recursive: true, force: true }).catch(() => {});
   }
 }
 

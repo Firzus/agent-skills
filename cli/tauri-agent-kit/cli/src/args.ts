@@ -29,11 +29,12 @@ function decode(option: string, data: Buffer): string {
 }
 
 function refuseRewritten(key: string, option: string, value: string) {
-  if (!process.env.MSYSTEM || key === "output") return;
-  if (!/\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
+  const { MSYSTEM, MSYS_NO_PATHCONV, MSYS2_ARG_CONV_EXCL } = process.env;
+  if (!MSYSTEM || MSYS_NO_PATHCONV || MSYS2_ARG_CONV_EXCL || key === "output") return;
+  if (!/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
   const remedy = fileKeys.has(key) ? `pass the value with ${option}-file, or ` : "";
   throw new UsageError(
-    `Git Bash rewrote ${option} to "${value}". Nothing was sent: ${remedy}put MSYS_NO_PATHCONV=1 before the command.`,
+    `Git Bash may have rewritten ${option} to "${value}". Nothing was sent: ${remedy}put MSYS_NO_PATHCONV=1 before the command.`,
   );
 }
 
@@ -154,7 +155,7 @@ export function commandHelp(command: Command): string {
     if (fileKeys.has(key))
       rows.push([
         `${flag(key)}-file <path>`,
-        `Read ${flag(key)} from a file, or from stdin with -`,
+        `Read ${flag(key)} from a file, or from stdin with - (ASCII only in Windows PowerShell 5.1)`,
       ]);
   }
   const optional = [...fields.keys()].some((key) => !required.includes(key)) ? " [options]" : "";

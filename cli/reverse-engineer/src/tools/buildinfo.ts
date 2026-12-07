@@ -44,6 +44,7 @@ export async function buildInfo(path: string, filter?: string): Promise<string> 
     if (rust.rustcCommits.length > 0)
       out.push(`rustc commit: ${rust.rustcCommits.join(", ")} (map the hash to a release)`);
   }
+  if (out.length === 0 && !view) throw new Error(`${path}: not a PE, ELF or Mach-O file; use triage <path>`);
   if (out.length === 0) return `${path}: no Go build info and no Rust markers found`;
   return out.join("\n");
 }
