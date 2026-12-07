@@ -183,7 +183,8 @@ describe("command line", () => {
       const refused = await cli(...type, "--text", "C:/Program Files/Git/api/v1");
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--text-file");
-      expect((await cli(...type, "--text", "C:/Users/me/AppData/Local/Temp/x")).code).toBe(2);
+      for (const value of ["C:/Users/me/AppData/Local/Temp/x", 'say "C:/x"', "a=C:/x", "(C:/x"])
+        expect((await cli(...type, "--text", value)).code, value).toBe(2);
     } finally {
       if (shell === undefined) delete process.env.MSYSTEM;
       else process.env.MSYSTEM = shell;
@@ -196,6 +197,19 @@ describe("command line", () => {
     await cli(...type, "--text-file", file);
     await cli(...type, "--text", "-h");
     expect(requests.map((request) => request.params.text)).toEqual(["é", "-h"]);
+  });
+
+  it("reports a wrong option without waiting for stdin", async () => {
+    let read = false;
+    const stdin = async () => {
+      read = true;
+      return Buffer.alloc(0);
+    };
+    const terminal = { out: () => {}, err: () => {}, stdin };
+    const type = ["type-text", "--text-file", "-", "--webview-id", "main", "--reference", "e1"];
+    expect(await run([...type, "--instance-id", "nope"], terminal)).toBe(2);
+    expect(await run([...type, "--instance-id", instanceId, "--mode", "fast"], terminal)).toBe(2);
+    expect(read).toBe(false);
   });
 
   it("shortens snapshot geometry and leaves out empty control fields", async () => {
@@ -243,6 +257,10 @@ describe("command line", () => {
     const result = await cli("click", ...target, "--reference", "e1");
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain("stale_reference. Run snapshot");
+    replies.invoke_command = new Error("javascript_exception");
+    const invoke = await cli("invoke-command", ...target, "--advanced", "--command", "echo");
+    expect(invoke.err).toContain("permissions");
+    expect(invoke.err).not.toContain("try/catch");
     const unknown = await cli("diagnose", "--instance-id", randomUUID());
     expect(unknown.code).toBe(1);
     expect(unknown.err).toContain("list-instances");

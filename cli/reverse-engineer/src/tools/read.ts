@@ -28,12 +28,12 @@ async function listDirectory(path: string): Promise<string> {
 }
 
 const readSchema = z.object({
-  path: z.string(),
+  path: z.string().describe("File or directory"),
   start: z.number().int().min(1).optional().describe("First line (1-based)"),
   end: z.number().int().min(1).optional().describe("Last line, default --start + 79"),
   col: z.number().int().min(1).optional().describe("Column in line --start, for minified code"),
   offset: z.number().int().min(0).optional().describe("Byte offset (hexdump for binaries)"),
-  length: z.number().int().min(1).optional().describe("Characters with --col or --offset, bytes for a binary"),
+  length: z.number().int().min(1).optional().describe("Characters with --col, bytes with --offset or for a binary"),
 });
 
 export type ReadOptions = Omit<z.output<typeof readSchema>, "path">;

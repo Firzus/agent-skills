@@ -10,7 +10,7 @@ import { withLock } from "../core/lock";
 import { launcherSafePath, type RunResult, runTool } from "../core/process";
 import { buildStaged } from "../core/staging";
 import { toolDirs, toolEnv, toolsRoot } from "../core/thirdParty";
-import { identify } from "../formats/magic";
+import { identify, type Kind } from "../formats/magic";
 import { defineTool } from "./types";
 
 /** Finds a Ghidra install: GHIDRA_INSTALL_DIR, the tools root, then usual parent directories (newest version first). */
@@ -326,9 +326,12 @@ async function decompileOne(path: string, analysis: Analysis, address: string): 
   return decompiled;
 }
 
+/** Ghidra has no loader for these. Unknown data stays allowed: it includes object files and static libraries. */
+const NOT_CODE = new Set<Kind>(["text", "zip", "asar", "archive", "sqlite", "plist", "hermes"]);
+
 export async function decompile(path: string, options: DecompileOptions): Promise<string> {
   const { kind, format } = identify(await readAt(path, 0, 65536));
-  if (kind === "text" || kind === "zip" || kind === "asar")
+  if (NOT_CODE.has(kind) || format === "PDF document")
     throw new Error(`${path}: ${format} is not native code; use triage <path>`);
   const analysis = await analyze(path);
   const out: string[] = [];
@@ -347,12 +350,15 @@ export async function decompile(path: string, options: DecompileOptions): Promis
         ...out,
         `no function matches "${options.function}"; use --containing STRING, or no option to list functions`,
       ].join("\n");
-    if (matches.length > 1 && !matches.some((m) => m.name === options.function)) {
-      out.push(`${matches.length} functions match "${options.function}":`);
-      for (const m of matches.slice(0, 30)) out.push(`  ${m.address} ${m.name} (${m.size} B)`);
+    const named = matches.filter((m) => m.name === options.function);
+    const namedCode = named.filter((m) => m.kind === "code");
+    const choices = namedCode.length > 0 ? namedCode : named.length > 0 ? named.slice(0, 1) : matches;
+    if (choices.length > 1) {
+      out.push(`${choices.length} functions match "${options.function}":`);
+      for (const m of choices.slice(0, 30)) out.push(`  ${m.address} ${m.name} (${m.size} B)`);
       return out.join("\n");
     }
-    const target = matches.find((m) => m.name === options.function) ?? (matches[0] as FunctionRow);
+    const target = choices[0] as FunctionRow;
     if (target.kind !== "code") {
       out.push(
         `${target.address} ${target.name} is ${target.kind === "thunk" ? "a thunk, a jump to another function" : "imported"}: no code to decompile. ${target.signature}`,

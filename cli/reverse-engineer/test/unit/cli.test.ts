@@ -2,9 +2,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import pkg from "../../package.json" with { type: "json" };
+import { artifactPath, sha256File } from "../../src/core/cache";
 import { run } from "../../src/run";
 import { tools } from "../../src/tools/index";
-import { isolateCache, tempDir } from "../helpers";
+import { isolateCache, tempDir, writeTree } from "../helpers";
 
 async function cli(...argv: string[]) {
   const out: string[] = [];
@@ -82,7 +83,10 @@ describe("command line", () => {
       const refused = await cli("search", file, "--pattern", rewritten);
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--pattern-file");
-      expect((await cli("search", file, "--pattern", "C:/Users/me/AppData/Local/Temp/x")).code).toBe(2);
+      for (const value of ["C:/Users/me/AppData/Local/Temp/x", 'say "C:/x"', "a=C:/x", "(C:/x"])
+        expect((await cli("search", file, "--pattern", value)).code, value).toBe(2);
+      for (const value of ["https://x", "ABC:/x", String.raw`"C:\x"`])
+        expect((await cli("search", file, "--pattern", value)).code, value).toBe(0);
       process.env.MSYS_NO_PATHCONV = "1";
       expect((await cli("search", file, "--pattern", rewritten)).code).toBe(0);
       delete process.env.MSYS_NO_PATHCONV;
@@ -119,6 +123,7 @@ describe("command line", () => {
     const silent = { out: () => {}, err: () => {}, stdin };
     expect(await run(["search", file, "--pattern-file", "-", "--help"], silent)).toBe(0);
     expect(await run(["search", file, "--pattern-file", "-", "--nope"], silent)).toBe(2);
+    expect(await run(["search", file, "--pattern-file", "-", "--max", "0"], silent)).toBe(2);
     expect(read).toBe(false);
     expect((await cli("search", "-h")).out).toContain("usage: reverse-engineer search");
   });
@@ -135,6 +140,35 @@ describe("command line", () => {
       ["read", file, "--start", "9"],
     ])
       expect(await cli(...argv), argv[0]).toMatchObject({ code: 1, out: "" });
+  });
+
+  test("decompile refuses a format without native code before looking for Ghidra", async () => {
+    const file = join(tempDir(), "a.bin");
+    for (const head of ["%PDF-1.7\n\0", "SQLite format 3\0", "bplist00\0", "\x1f\x8b\0"]) {
+      writeFileSync(file, Buffer.from(head, "latin1"));
+      expect((await cli("decompile", file)).err, head).toContain("is not native code");
+    }
+  });
+
+  test("decompile prefers the function with code among homonyms, and lists several", async () => {
+    isolateCache();
+    const file = join(tempDir(), "a.bin");
+    writeFileSync(file, Buffer.from([0, 1, 2, 3]));
+    const rows = ["10\tdup\t6\tthunk\tvoid dup(void)", "20\tdup\t9\tcode\tvoid dup(void)"];
+    const out = join(artifactPath(await sha256File(file), "ghidra"), "out");
+    const cached = (lines: string[]) =>
+      writeTree(out, {
+        "status.txt": "ok",
+        "strings.tsv": "",
+        "functions.tsv": lines.join("\n"),
+        "decompiled.c": "// ==== 20 dup ====\nvoid dup(void) {}\n",
+      });
+    cached(rows);
+    expect((await cli("decompile", file, "--function", "dup")).out).toContain("void dup(void) {}");
+    cached([...rows, "30\tdup\t9\tcode\tvoid dup(int)"]);
+    const several = (await cli("decompile", file, "--function", "dup")).out;
+    expect(several).toContain("2 functions match");
+    expect(several).toContain("30 dup");
   });
 
   test("printed paths paste into any shell", async () => {

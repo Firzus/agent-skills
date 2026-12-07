@@ -31,7 +31,11 @@ function decode(option: string, data: Buffer): string {
 function refuseRewritten(key: string, option: string, value: string) {
   const { MSYSTEM, MSYS_NO_PATHCONV, MSYS2_ARG_CONV_EXCL } = process.env;
   if (!MSYSTEM || MSYS_NO_PATHCONV || MSYS2_ARG_CONV_EXCL || key === "output") return;
-  if (!/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
+  if (
+    !/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value) &&
+    !/\b[A-Z]:\//.test(value)
+  )
+    return;
   const remedy = fileKeys.has(key) ? `pass the value with ${option}-file, or ` : "";
   throw new UsageError(
     `Git Bash may have rewritten ${option} to "${value}". Nothing was sent: ${remedy}put MSYS_NO_PATHCONV=1 before the command.`,
@@ -60,6 +64,12 @@ function convert(option: string, field: Field, value: string): unknown {
     }
   }
   return value;
+}
+
+function usageError(issues: z.core.$ZodIssue[]): UsageError {
+  return new UsageError(
+    issues.map((issue) => `${flag(String(issue.path[0]))}: ${issue.message}`).join("\n"),
+  );
 }
 
 export async function parseArgs(
@@ -109,18 +119,21 @@ export async function parseArgs(
   for (const key of required) if (!given.has(key)) throw new UsageError(`Missing ${flag(key)}`);
   const values: Record<string, unknown> = {};
   for (const [key, { option, value, file }] of given) {
-    let text = value;
-    if (file) text = decode(option, value === "-" ? await stdin() : await readFile(value));
-    else refuseRewritten(key, option, value);
+    if (file) continue;
+    refuseRewritten(key, option, value);
+    values[key] = convert(option, fields.get(key)!, value);
+  }
+  const early = command.schema
+    .safeParse(values)
+    .error?.issues.filter((issue) => !given.get(String(issue.path[0]))?.file);
+  if (early?.length) throw usageError(early);
+  for (const [key, { option, value, file }] of given) {
+    if (!file) continue;
+    const text = decode(option, value === "-" ? await stdin() : await readFile(value));
     values[key] = convert(option, fields.get(key)!, text);
   }
   const parsed = command.schema.safeParse(values);
-  if (!parsed.success)
-    throw new UsageError(
-      parsed.error.issues
-        .map((issue) => `${flag(String(issue.path[0]))}: ${issue.message}`)
-        .join("\n"),
-    );
+  if (!parsed.success) throw usageError(parsed.error.issues);
   return parsed.data;
 }
 

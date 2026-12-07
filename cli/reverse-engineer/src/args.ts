@@ -64,11 +64,16 @@ function decode(option: string, data: Buffer): string {
 function refuseRewritten(key: string, value: string): void {
   const { MSYSTEM, MSYS_NO_PATHCONV, MSYS2_ARG_CONV_EXCL } = process.env;
   if (!MSYSTEM || MSYS_NO_PATHCONV || MSYS2_ARG_CONV_EXCL) return;
-  if (!/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value)) return;
+  // Inside a value, as in `a=/tmp/x`, the rewritten path always has an upper-case drive and forward slashes.
+  if (!/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value) && !/\b[A-Z]:\//.test(value)) return;
   const remedy = FILE_KEYS.has(key) ? `pass the value with ${flag(key)}-file, or ` : "";
   throw new UsageError(
     `Git Bash may have rewritten ${flag(key)} to "${value}": ${remedy}put MSYS_NO_PATHCONV=1 before the command and write <path> as C:/...`,
   );
+}
+
+function usageError(issues: z.core.$ZodIssue[]): UsageError {
+  return new UsageError(issues.map((i) => `${flag(String(i.path[0]))}: ${i.message}`).join("\n"));
 }
 
 /** Reads `<path>` and `--key value` pairs, then validates them against the command's schema. */
@@ -115,12 +120,13 @@ export async function parseArgs(
   for (const key of required) {
     if (args[key] === undefined) throw new UsageError(`missing ${key === "path" ? "<path>" : flag(key)}`);
   }
-  // Read last: waiting on stdin must not hide a usage error or a help request.
+  // Files are read last: waiting on stdin must not hide a usage error or a help request.
+  const early = tool.schema.safeParse(args).error?.issues.filter((i) => !files.some((f) => f.key === i.path[0]));
+  if (early?.length) throw usageError(early);
   for (const { key, option, source } of files)
     args[key] = decode(option, source === "-" ? await stdin() : await readFile(source));
   const parsed = tool.schema.safeParse(args);
-  if (!parsed.success)
-    throw new UsageError(parsed.error.issues.map((i) => `${flag(String(i.path[0]))}: ${i.message}`).join("\n"));
+  if (!parsed.success) throw usageError(parsed.error.issues);
   const { path, ...options } = parsed.data as { path: string };
   // Forward slashes survive an unquoted paste into Git Bash; `\\?\` and network paths need their backslashes.
   return { ...options, path: path.startsWith("\\\\") ? path : toPosix(path) };

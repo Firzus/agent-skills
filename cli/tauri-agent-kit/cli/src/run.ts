@@ -30,11 +30,13 @@ const hints: Record<string, string> = {
   not_editable: "Choose an input, textarea or contenteditable element from snapshot.",
   editable_target_lost_focus: "No text was entered. Run snapshot to see what took the focus.",
   literal_single_line_text_required: "Remove the line breaks.",
-  javascript_exception:
-    "The expression or the command failed. Return the error text from a try/catch to read it.",
+  javascript_exception: "The expression failed. Return the error text from a try/catch to read it.",
   webview_not_found: "Run list-targets for the current WebView labels.",
   window_not_found: "Run list-targets for the current window labels.",
 };
+
+const invokeHint =
+  "The command failed. Check its name, its arguments and the permissions of this WebView. It may have run: observe before repeating it.";
 
 const snapshotSchema = z.looseObject({
   controls: z.array(z.looseObject({ rect: z.record(z.string(), z.number()) })),
@@ -153,8 +155,11 @@ export async function run(
       terminal.err(`${message}\nSee: tauri-agent-kit ${command.name} --help\n`);
       return 2;
     }
-    const hint = Object.hasOwn(hints, message) ? `. ${hints[message]}` : "";
-    terminal.err(`${command.name} failed: ${message}${hint}\n`);
+    const hint =
+      command.name === "invoke-command" && message === "javascript_exception"
+        ? invokeHint
+        : Object.hasOwn(hints, message) && hints[message];
+    terminal.err(`${command.name} failed: ${message}${hint ? `. ${hint}` : ""}\n`);
     return 1;
   }
 }
