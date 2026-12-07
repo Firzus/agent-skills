@@ -10,8 +10,8 @@ disable-model-invocation: true
 # Reach a target score
 
 Judges score the objective, the main thread corrects the gaps, and new judges
-score again, until the lowest score reaches the target. Ask only if the target
-or the objective is unclear.
+score again, until the lowest score reaches the target: 8/10 unless the user
+gives another. Ask only if the objective is unclear.
 
 ## 1. Prepare
 
