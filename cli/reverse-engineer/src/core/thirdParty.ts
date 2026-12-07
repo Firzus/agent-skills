@@ -32,10 +32,10 @@ export function toolDirs(pattern: RegExp): string[] {
     .map((name) => join(toolsRoot(), name));
 }
 
-/** A JDK installed in the tools root (macOS archives nest it under Contents/Home). */
+/** The newest JDK installed in the tools root (macOS archives nest it under Contents/Home). */
 export function findToolsJdk(): string | undefined {
   const java = process.platform === "win32" ? "java.exe" : "java";
-  for (const dir of toolDirs(/^jdk-?21/i)) {
+  for (const dir of toolDirs(/^jdk-?\d/i)) {
     for (const home of [dir, join(dir, "Contents", "Home")]) if (existsSync(join(home, "bin", java))) return home;
   }
   return undefined;

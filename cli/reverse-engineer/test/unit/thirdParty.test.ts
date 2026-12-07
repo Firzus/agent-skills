@@ -43,20 +43,21 @@ describe("tools root", () => {
     writeTree(root, {
       [`jdk-21.0.4+7/bin/java${exe}`]: "",
       [`jdk-21.0.12+7/bin/java${exe}`]: "",
+      [`jdk-25.0.1+8/bin/java${exe}`]: "",
       [`ghidra_12.1.4_PUBLIC/support/analyzeHeadless${win ? ".bat" : ""}`]: "",
       [`jadx/bin/jadx${win ? ".bat" : ""}`]: "",
       [`dotnet-tools/ilspycmd${exe}`]: "",
       [`dotnet/dotnet${exe}`]: "",
     });
-    expect(findToolsJdk()).toBe(join(root, "jdk-21.0.12+7"));
+    expect(findToolsJdk()).toBe(join(root, "jdk-25.0.1+8"));
     expect(await findGhidra()).toBe(join(root, "ghidra_12.1.4_PUBLIC"));
     expect(which("jadx")).toBe(join(root, "jadx", "bin", `jadx${win ? ".bat" : ""}`));
     expect(which("ilspycmd")).toBe(join(root, "dotnet-tools", `ilspycmd${exe}`));
 
     const env = toolEnv({ PATH: "/usr/bin" });
-    expect(env.JAVA_HOME).toBe(join(root, "jdk-21.0.12+7"));
+    expect(env.JAVA_HOME).toBe(join(root, "jdk-25.0.1+8"));
     expect(env.DOTNET_ROOT).toBe(join(root, "dotnet"));
-    expect(env.PATH?.split(delimiter)).toEqual([join(root, "jdk-21.0.12+7", "bin"), join(root, "dotnet"), "/usr/bin"]);
+    expect(env.PATH?.split(delimiter)).toEqual([join(root, "jdk-25.0.1+8", "bin"), join(root, "dotnet"), "/usr/bin"]);
   });
 
   test("a macOS JDK archive nests the home under Contents/Home", () => {
@@ -75,7 +76,7 @@ describe("missing tools", () => {
     const apk = join(root, "..", "app.apk");
     writeFileSync(apk, buildZip(["AndroidManifest.xml", "classes.dex"]));
     await expect(managed(apk)).rejects.toThrow(
-      /jadx not found\. Install it and JDK 21 into .*tools \(references\/install-tools\.md/,
+      /jadx not found\. Install it and a JDK into .*tools \(references\/install-tools\.md/,
     );
   });
 });

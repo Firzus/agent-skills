@@ -1,6 +1,6 @@
 {
   "name": "reverse-engineer",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Read-only reverse engineering CLI for coding agents: compact, cited answers about Electron apps, native binaries, .NET and APKs.",
   "keywords": [
     "agent-skill",
