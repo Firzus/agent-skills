@@ -33,7 +33,7 @@ function refuseRewritten(key: string, option: string, value: string) {
   if (!MSYSTEM || MSYS_NO_PATHCONV || MSYS2_ARG_CONV_EXCL || key === "output") return;
   if (
     !/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value) &&
-    !/\b[A-Z]:\//.test(value)
+    !/^(?:-[A-Za-z]|[^\s:]*(?<![A-Za-z0-9]))[A-Z]:\/|[A-Z]:\\[^;]*;[A-Z]:\\/.test(value)
   )
     return;
   const remedy = fileKeys.has(key) ? `pass the value with ${option}-file, or ` : "";

@@ -83,9 +83,17 @@ describe("command line", () => {
       const refused = await cli("search", file, "--pattern", rewritten);
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--pattern-file");
-      for (const value of ["C:/Users/me/AppData/Local/Temp/x", 'say "C:/x"', "a=C:/x", "(C:/x"])
+      for (const value of [
+        "C:/Users/me/AppData/Local/Temp/x",
+        'z="C:/x"',
+        "a=C:/x",
+        "(C:/x",
+        "-IC:/x",
+        "_C:/x",
+        String.raw`a=C:\a;D:\b`,
+      ])
         expect((await cli("search", file, "--pattern", value)).code, value).toBe(2);
-      for (const value of ["https://x", "ABC:/x", String.raw`"C:\x"`])
+      for (const value of ["https://x", "ABC:/x", "file:///C:/x", "see C:/x", '{"path":"D:/x"}', String.raw`"C:\x"`])
         expect((await cli("search", file, "--pattern", value)).code, value).toBe(0);
       process.env.MSYS_NO_PATHCONV = "1";
       expect((await cli("search", file, "--pattern", rewritten)).code).toBe(0);

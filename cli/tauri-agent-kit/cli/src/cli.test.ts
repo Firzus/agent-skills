@@ -183,8 +183,19 @@ describe("command line", () => {
       const refused = await cli(...type, "--text", "C:/Program Files/Git/api/v1");
       expect(refused.code).toBe(2);
       expect(refused.err).toContain("--text-file");
-      for (const value of ["C:/Users/me/AppData/Local/Temp/x", 'say "C:/x"', "a=C:/x", "(C:/x"])
+      for (const value of [
+        "C:/Users/me/AppData/Local/Temp/x",
+        'z="C:/x"',
+        "a=C:/x",
+        "(C:/x",
+        "-IC:/x",
+        "_C:/x",
+        String.raw`a=C:\a;D:\b`,
+      ])
         expect((await cli(...type, "--text", value)).code, value).toBe(2);
+      expect(requests).toEqual([]);
+      expect((await cli(...type, "--text", '{"path":"D:/x"}')).code).toBe(0);
+      requests = [];
     } finally {
       if (shell === undefined) delete process.env.MSYSTEM;
       else process.env.MSYSTEM = shell;

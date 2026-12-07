@@ -64,8 +64,12 @@ function decode(option: string, data: Buffer): string {
 function refuseRewritten(key: string, value: string): void {
   const { MSYSTEM, MSYS_NO_PATHCONV, MSYS2_ARG_CONV_EXCL } = process.env;
   if (!MSYSTEM || MSYS_NO_PATHCONV || MSYS2_ARG_CONV_EXCL) return;
-  // Inside a value, as in `a=/tmp/x`, the rewritten path always has an upper-case drive and forward slashes.
-  if (!/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value) && !/\b[A-Z]:\//.test(value)) return;
+  // Git Bash also rewrites inside a value (`a=/tmp/x`, `-I/tmp/x`, `/tmp/a:/tmp/b`), but not after a space or a colon.
+  if (
+    !/^[a-z]:[\\/]|\b[a-z]:[\\/](?:[^\\/]+[\\/])*Git[\\/]/i.test(value) &&
+    !/^(?:-[A-Za-z]|[^\s:]*(?<![A-Za-z0-9]))[A-Z]:\/|[A-Z]:\\[^;]*;[A-Z]:\\/.test(value)
+  )
+    return;
   const remedy = FILE_KEYS.has(key) ? `pass the value with ${flag(key)}-file, or ` : "";
   throw new UsageError(
     `Git Bash may have rewritten ${flag(key)} to "${value}": ${remedy}put MSYS_NO_PATHCONV=1 before the command and write <path> as C:/...`,
