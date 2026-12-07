@@ -8,10 +8,10 @@ description: Reverse engineer shipped software quickly with compact, cited evide
 Run the `reverse-engineer` CLI from the shell (Node.js 24.11+; nothing to install):
 
 ```sh
-npx -y reverse-engineer@0.1.0-alpha.3 <command> <path> [--option value ...]
+npx -y reverse-engineer@0.1.0-alpha.4 <command> <path> [--option value ...]
 ```
 
-Below, `re` stands for `npx -y reverse-engineer@0.1.0-alpha.3`: write it out in each call. `re <command> --help` lists the options. Without Node.js or network access, use [Without the CLI](#without-the-cli).
+Below, `re` stands for `npx -y reverse-engineer@0.1.0-alpha.4`: write it out in each call. `re <command> --help` lists the options. Without Node.js or network access, use [Without the CLI](#without-the-cli).
 
 The commands never run the target. They write only to their own cache, plus a private Ghidra work folder in the temp directory when the cache path contains a dot folder such as `~/.cache`; the third-party tools keep their own settings in the home folder. Every fact they return cites `file:line:col`, `file@0xoffset`, a symbol or a string. A long result ends with a cache file path: page it with `read` or filter it with `search` instead of running the command again.
 
