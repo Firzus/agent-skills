@@ -42,19 +42,21 @@ cannot read is unknown, not absent: ask for access or for its text. When a
 destination is a link, or imports the file that holds the policy, that real file
 is the destination.
 
-Unless the request gives them, ask for the language of conversation and reports,
-and the language of code, comments, and Git text. Offer those of an installed
-policy as the default; the language of this chat is not an answer.
+The only language choice is the conversation language. Unless the request
+specifies it, ask for it and offer the installed conversation language as the
+default when available. Do not infer the choice from the current chat.
 
-**Done:** each destination has a known path, current content, and language
-choice, or is pending with its reason.
+**Done:** each destination has a known path, current content, and conversation
+language, or is pending with its reason.
 
 ## 2. Propose and get approval
 
-Fill the template's two language placeholders. In a file without the policy, add
-it. In a file that has it, replace it with the new text; an installed line that
-differs may be an older template or the user's own edit, and the file does not say
-which, so point out that the user can keep any line the diff changes or drops.
+Fill `{{COMMUNICATION_LANGUAGE}}` with the chosen conversation language.
+Propose adding the policy where absent or updating it where installed.
+An installed line that differs may be an older template or the user's own edit.
+Point out that the user can keep any line the diff changes or drops. If a
+retained line conflicts with the new policy, flag the conflict and leave
+that part of the update pending.
 
 Then work out which files holding the policy each harness will load, for the
 selected harnesses and for those that also read a file you change. Propose the

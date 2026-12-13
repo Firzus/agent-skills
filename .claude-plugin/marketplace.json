@@ -9,14 +9,17 @@
     {
       "name": "stack",
       "source": "./",
-      "description": "Opinionated development stack: one /work entry point from request to shipped change, with Linear projects for work that spans several conversations; includes interview, debug, prototype, research, code review, and setup-harness for the shared operating policy.",
+      "description": "Development with /work and its shared operating policy, or the experimental /goal-loop with its own rules for research, implementation and independent review.",
       "skills": [
         "./skills/stack/code-review",
         "./skills/stack/debug",
+        "./skills/stack/goal-loop",
+        "./skills/stack/goal-review",
         "./skills/stack/interview",
         "./skills/stack/prototype",
         "./skills/stack/research",
         "./skills/stack/setup-harness",
+        "./skills/stack/setup-models",
         "./skills/stack/work"
       ]
     },
