@@ -29,7 +29,7 @@ opinion.
   experiment the build meets needs your judgment, and takes every other choice
   itself, telling you which it took and why. Once your decisions are settled,
   it builds without reopening them.
-- **Linear only when one conversation is not enough.** What one conversation
+- **Linear in the standard workflow.** What one conversation
   can deliver, from a typo to a feature across every layer, is done there
   without a Linear project and ships as one pull request. Work
   that needs several conversations becomes a Linear project: each conversation
@@ -46,9 +46,9 @@ opinion.
 - **You hold the keys.** Shipping (push and pull request), merging, and deploying
   each wait for your explicit yes.
 
-General rules (communication, authorization, delegation, verification, Git) live
-once in a [shared operating policy](./skills/stack/setup-harness/references/operating-policy.md);
-each skill holds only what is specific to its task.
+The standard `/work` workflow uses a
+[shared operating policy](./skills/stack/setup-harness/references/operating-policy.md)
+for communication, authorization, delegation, verification and Git.
 
 ## How it works
 
@@ -68,7 +68,7 @@ flowchart LR
     show --> ship([Ship when you say yes])
 ```
 
-You start everything with `/work` and your request, in your own words. The agent
+For the standard workflow, start with `/work` and your request. The agent
 reads what the request touches, finds the cause first when it is a bug, then
 sizes the work:
 
@@ -77,23 +77,62 @@ sizes the work:
 | Direct | One conversation can deliver the result, whatever its amount of code, including any experiment it needs | Answer the open decisions and judge the experiment, if any, check the result, say whether to ship |
 | Project | Several conversations: one cannot hold it all, or it first needs research across many sources or a decision you cannot take now | Agree on a Linear project and its first issues; then start a new conversation for each issue with `/work` on the project or one of its issues: the agent runs that issue, asks for the decisions its results call for and whether to ship each result, and takes stock with you when a milestone ends or results change the plan |
 
-A Project needs Linear: when the agent cannot reach it, it stops and tells you
+A Project in `/work` needs Linear: when the agent cannot reach it, it stops and tells you
 how to reconnect. Direct work needs Linear only when it starts from a Linear
 issue.
+
+### Experimental project workflow
+
+Choose [goal-loop](./skills/stack/goal-loop/SKILL.md) to work through several
+milestones in one session and resume the same goal in another. The workflow
+runs without `setup-harness`. Code, comments, test names and Git text are in
+English. Product text keeps its intended language. Use your host's skill
+syntax, such as `$goal-loop` in Codex or the slash form below.
+
+```text
+/goal-loop Make saved searches open in under one second on Windows.
+Keep results and sort order identical. Propose the product plan first.
+```
+
+The agent researches existing methods, challenges edge cases and waits for
+your approval of the product plan before implementation. All replies, including
+reports, use the conversation language. The agent writes all Linear content
+in English and, with permission, maintains projects, milestones, documents
+and agent issues without posting project updates.
+Use `/goal-loop` with the project ID or checkpoint to resume. Local records
+live under `~/.firzus/goal-loop/projects/`. There is no background scheduler.
+
+Use [setup-models](./skills/stack/setup-models/SKILL.md) to preview and save
+global model choices and one fallback in `~/.firzus/goal-loop/models.md`.
+These choices apply only to the experimental workflow. The main thread
+uses [goal-review](./skills/stack/goal-review/SKILL.md) for significant changes,
+batches of small changes and every integrated milestone. Each model must
+score at least 8/10 by default. A missing reviewer leaves the review open.
 
 ## Get started
 
 You need a coding agent that supports skills and subagents, and Node.js and npm
 for the installer.
 
-1. Open a terminal in your project and install the stack:
+Open a terminal in your project. The installer asks for your agent and
+destination. It installs in the project by default. Add `-g` to install globally.
+
+### Experimental workflow
+
+```bash
+npx skills add Firzus/agent-skills --skill goal-loop goal-review setup-models research interview debug
+```
+
+Start with the [goal-loop example](#experimental-project-workflow).
+Run **setup-models** only if you want to configure model selection.
+
+### Standard workflow
+
+1. Install the standard stack.
 
    ```bash
    npx skills add Firzus/agent-skills --skill setup-harness work interview debug prototype research code-review
    ```
-
-   The installer asks for your agent and destination. It installs in the project
-   by default; add `-g` to install globally.
 
 2. Run **setup-harness** once. It installs the shared operating policy in your
    personal instructions, after showing you the complete change. The stack
@@ -132,6 +171,9 @@ Some skills work on their own, without the rest of the stack.
 | I want to… | Start with | Needs the stack |
 | --- | --- | --- |
 | Take a request from idea to a shipped change | [work](./skills/stack/work/SKILL.md) | Yes |
+| Plan or resume a goal across milestones | [goal-loop](./skills/stack/goal-loop/SKILL.md) | Experimental |
+| Choose global models and one fallback for the experimental workflow | [setup-models](./skills/stack/setup-models/SKILL.md) | Experimental |
+| Ask different models to score a change against one rubric | [goal-review](./skills/stack/goal-review/SKILL.md) | Experimental |
 | Settle open decisions on a plan or feature | [interview](./skills/stack/interview/SKILL.md) | No |
 | Review an existing change without modifying it | [code-review](./skills/stack/code-review/SKILL.md) | No |
 | Diagnose a bug or verify an authorized fix | [debug](./skills/stack/debug/SKILL.md) | No |
@@ -142,8 +184,6 @@ Some skills work on their own, without the rest of the stack.
 | Audit security boundaries in a codebase | [security-review](./skills/engineering/security-review/SKILL.md) | No |
 | Explain how shipped software works from its files | [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | No |
 
-Stack and engineering skills assume the shared operating policy, even when used alone.
-
 ## Requirements
 
 Installing instructions does not install every tool they describe or authorize
@@ -151,9 +191,11 @@ every action they can perform. Check the selected skill's prerequisites first.
 
 | Workflow | Additional requirements |
 | --- | --- |
-| Stack and engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions); these skills rely on it and repeat only its safety boundaries |
-| The stack | Git in the project; a Linear workspace the agent can read and write (for example through the Linear MCP server) for Projects; GitHub CLI or another way to open pull requests to ship |
+| Standard workflow, its skills used on their own, and engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
+| Standard /work projects | Git in the project, a Linear workspace the agent can read and write for Projects, and GitHub CLI or another way to open pull requests to ship |
 | Independent reviews and delegated research | An agent with subagent support |
+| Experimental goal-loop | Install goal-loop, goal-review and setup-models alongside research, interview and debug. Local project memory requires a writable user home. Linear access is needed for synchronization |
+| Experimental goal-review | Install goal-loop and setup-models alongside goal-review. The host must launch and identify at least two distinct review models in fresh contexts. Each round uses their quotas. Node.js 18+ for the optional local panel calculator |
 | Target scores | An agent host that can delegate to at least one of Claude Opus, GPT Sol, Gemini Neon, and Grok, ideally several, as T3 Code can; each round uses every judge's quota |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |
@@ -171,10 +213,13 @@ and **setup-harness** run only when you select them.
 
 ### Personal harness instructions
 
-[setup-harness](./skills/stack/setup-harness/SKILL.md) asks which harnesses
-and languages to configure, previews the complete changes, and waits for approval.
-It adds personal instructions without replacing the built-in system prompt and
-creates no backups. Existing unrelated instructions are preserved.
+[setup-harness](./skills/stack/setup-harness/SKILL.md) asks which harnesses to
+configure and which language to use for the conversation, including reports.
+Code, comments, and Git text are always in English.
+
+The skill previews the complete changes and waits for approval. It adds personal
+instructions without replacing the built-in system prompt and creates no backups.
+Existing unrelated instructions are preserved.
 
 | Harness | Personal instruction destination |
 | --- | --- |
@@ -216,10 +261,13 @@ register with your agent.
 | --- | --- |
 | [code-review](./skills/stack/code-review/SKILL.md) | Independent read-only review of a change on requirements, standards, and correctness. |
 | [debug](./skills/stack/debug/SKILL.md) | Evidence-led diagnosis and verification of authorized bug fixes. |
+| [goal-loop](./skills/stack/goal-loop/SKILL.md) | Experimental project orchestration from an approved product plan to a demonstrated result across sessions. |
+| [goal-review](./skills/stack/goal-review/SKILL.md) | Experimental independent multi-model review of a change or an integrated milestone. |
 | [interview](./skills/stack/interview/SKILL.md) | Settle the user's decisions in short question rounds, each explained and with a recommendation. |
 | [prototype](./skills/stack/prototype/SKILL.md) | Answer a design or feasibility question through an experiment. |
 | [research](./skills/stack/research/SKILL.md) | Multi-source investigation with a reusable evidence dossier. |
 | [setup-harness](./skills/stack/setup-harness/SKILL.md) | Install the shared operating policy as reviewed personal instructions for selected harnesses. |
+| [setup-models](./skills/stack/setup-models/SKILL.md) | Configure global models, reasoning effort and one fallback for the experimental workflow. |
 | [work](./skills/stack/work/SKILL.md) | Entry point: size a request, settle decisions, build test-first, review, show, and ship on approval. |
 
 ### Engineering
