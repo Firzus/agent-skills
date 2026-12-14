@@ -9,7 +9,7 @@ describe("release metadata", () => {
   test("the lockfile and the pinned commands match package.json", () => {
     const { version } = json("package.json");
     expect(json("package-lock.json").version).toBe(version);
-    const skill = join("..", "..", "skills", "engineering", "reverse-engineer", "SKILL.md");
+    const skill = join("..", "..", "skills", "stack", "reverse-engineer", "SKILL.md");
     for (const file of ["README.md", skill]) {
       const pinned = [...readFileSync(join(root, file), "utf8").matchAll(/reverse-engineer@([0-9][\w.-]*)/g)];
       expect(pinned.length, file).toBeGreaterThan(0);

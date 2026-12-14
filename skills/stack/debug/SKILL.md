@@ -1,16 +1,19 @@
 ---
 name: debug
-description: Use when asked to debug, diagnose, or fix a bug, failing test, crash, unexpected behavior, or performance regression whose cause is not established, or when /work routes a bug here.
+description: Use when asked to debug, diagnose, or fix a bug, failing test, crash, unexpected behavior, or performance regression whose cause is not established.
 ---
 
 # Debug with evidence
 
-Find the cause of the reported failure, not a change that hides it. A request to
-diagnose allows inspection only; a request to fix also allows a local fix and its
-verification. When `/work` sent you here, stop at **Ready to fix** and return the
-cause and the proposed fix. Never deploy, experiment on production, or replay
-requests with real side effects without permission, and keep credentials out of
-logs and shared output.
+For a diagnosis, inspect only. A direct request to fix also allows a local fix
+and its verification.
+
+In a [goal](../goal/SKILL.md) mission, route user questions through
+the main thread. Stop at **Ready to fix** and return the cause, evidence and
+proposed fix. Only a child assigned the fix may proceed to step 3.
+
+Never deploy, experiment on production, or replay requests with real side
+effects without permission, and keep credentials out of logs and shared output.
 
 ## 1. Reproduce
 

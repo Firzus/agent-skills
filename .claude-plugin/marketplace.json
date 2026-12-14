@@ -9,18 +9,18 @@
     {
       "name": "stack",
       "source": "./",
-      "description": "Development with /work and its shared operating policy, or the experimental /goal-loop with its own rules for research, implementation and independent review.",
+      "description": "Use the goal skill to research and plan a goal, delegate implementation to T3 Code child threads and verify each milestone with independent reviewers.",
       "skills": [
         "./skills/stack/code-review",
         "./skills/stack/debug",
-        "./skills/stack/goal-loop",
-        "./skills/stack/goal-review",
+        "./skills/stack/goal",
         "./skills/stack/interview",
         "./skills/stack/prototype",
         "./skills/stack/research",
+        "./skills/stack/reverse-engineer",
+        "./skills/stack/review",
         "./skills/stack/setup-harness",
-        "./skills/stack/setup-models",
-        "./skills/stack/work"
+        "./skills/stack/setup-models"
       ]
     },
     {
@@ -75,7 +75,6 @@
         "./skills/engineering/improve-codebase",
         "./skills/engineering/instructions",
         "./skills/engineering/monorepo",
-        "./skills/engineering/reverse-engineer",
         "./skills/engineering/runbook",
         "./skills/engineering/score",
         "./skills/engineering/security-review",

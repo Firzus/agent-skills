@@ -7,7 +7,7 @@
 - Inputs: <prerequisite outputs with revisions, agreed decisions, unresolved waits>
 - Ownership: <allowed paths, interfaces with other work and exclusions>
 - Constraints: <resources, safety, compatibility and known failure cases>
-- Code: <for coding work, insert the full Writing code rule from goal-loop>
+- Code: <for coding work, insert the full Writing code rule from the goal skill>
 
 ## Acceptance
 
