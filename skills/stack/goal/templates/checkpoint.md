@@ -1,8 +1,9 @@
 # <Local project ID> · <goal> · <run ID and state>
 
 - Identity: <repository, checkout, Linear workspace/project IDs or local only>
-- Agreement: <plan revision, approval evidence, active scope, exclusions,
-  decisions, references, authorities to recheck and budget remaining>
+- Agreement: <plan revision, summary shown in chat, approval evidence or
+  pending, active scope, exclusions, decisions, references, authorities to
+  recheck and budget remaining>
 - Research: <dossier, last verified sources and assumptions to revisit>
 - Workspace: <original base, milestone baseline references and local patches,
   branch, revision, local file fingerprints, pre-existing edits, integration
@@ -12,17 +13,22 @@
 
 | Milestone / issue | Criteria | State and owner | Artifact, checks and revision | Needs / next action |
 | --- | --- | --- | --- | --- |
-| <IDs> | <G1> | <run, active descendants and paths or released> | <proof or gap> | <dependency, human checkpoint or next reproducible step> |
+| <IDs> | <G1> | <mission, T3 task/thread/run IDs, checkout, descendants and owned paths or released> | <proof or gap> | <dependency revision, human checkpoint or next reproducible step> |
 
 ## Review and attempts
 
-- Comparison: <batch or milestone, original base, snapshot, rubric, target,
-  measurement and unchanged requirements>
+- Comparison: <stable ID, batch or milestone, original base, frozen snapshot,
+  rubric, target, measurement and unchanged requirements>
 - Routing: <primary panel, effort, fallback, fallbackFor, attempted IDs,
   unavailable IDs and failed attempts retained for this round, dispatched runs,
   observed model identities, waiting seats and missing capabilities>
-- History: <per-round snapshots, scores, minimum, best, consecutive stalls,
-  escalations, unresolved findings, invalidated evidence and affected issues>
+- Panel inputs: <ordered prior rounds, older minima outside prior with their
+  original historyComparison ID, current attempts and reports, current
+  checksPassed and blocked or unknown>
+- Approvals: <seat, executed model, run, source snapshot and score for each
+  retained or fresh report, pending judges and next launch>
+- History: <complete minima, best, consecutive stalls and escalations by
+  comparison ID, unresolved findings, invalidated evidence and affected issues>
 - Experiments: <failed hypotheses, strongest result, next discriminating check>
 
 ## Operations

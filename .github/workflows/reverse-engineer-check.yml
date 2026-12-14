@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - cli/reverse-engineer/**
-      - skills/engineering/reverse-engineer/scripts/**
+      - skills/stack/reverse-engineer/scripts/**
       - .github/workflows/reverse-engineer-check.yml
   workflow_dispatch:
   workflow_call:
@@ -49,13 +49,13 @@ jobs:
         if: runner.os != 'Windows'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh ../../skills/engineering/reverse-engineer/scripts/install-tools.sh jdk jadx
+        run: sh ../../skills/stack/reverse-engineer/scripts/install-tools.sh jdk jadx
       - name: Install the JDK and jadx into the tools root (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ../../skills/engineering/reverse-engineer/scripts/install-tools.ps1 jdk jadx
+        run: ../../skills/stack/reverse-engineer/scripts/install-tools.ps1 jdk jadx
       - name: Decompile a JAR through the tools root
         run: |
           jdk="$(ls -d "$REVERSE_ENGINEER_TOOLS"/jdk-* | head -n 1)"

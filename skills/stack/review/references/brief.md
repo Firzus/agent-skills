@@ -8,7 +8,7 @@ with side effects, nested agents or consultation of other reviewers.
 Snapshot: <ID, base, current artifact and local files, access instructions>
 Agreement: <goal, milestone or batch, acceptance criteria, exclusions>
 Sources: <rules, contracts, relevant callers, tests and measurements>
-Code: <for code comparisons, insert the full Writing code rule from goal-loop>
+Code: <for code comparisons, insert the full Writing code rule from the goal skill>
 Protocol: <workload, tolerances, examples of 5, 8 and 10 for this change>
 
 Examine every axis.

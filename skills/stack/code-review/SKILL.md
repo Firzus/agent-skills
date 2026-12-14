@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use when asked to review a branch, a pull request, or uncommitted work, and for the review step of /work. Not for opening or updating a pull request; for a dedicated security audit, use security-review.
+description: Use for a read-only review of a branch, pull request or uncommitted work. Exclude requests to open or update a pull request. Use the review skill for independent multi-model scoring and security-review for dedicated security audits.
 ---
 
 # Review a change independently

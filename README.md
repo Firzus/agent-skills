@@ -1,144 +1,91 @@
 # agent-skills
 
-An opinionated development stack for coding agents: you describe what you want,
-the agent asks only the decisions that are yours, builds it test-first, has it
-reviewed independently, shows it working, and ships only when you say so.
+Start with [goal](./skills/stack/goal/SKILL.md) to turn a development
+request into a result you can try. You approve the product plan. The main
+thread delegates implementation, integrates the changes and shows you how
+the result meets your criteria.
 
 [![skills.sh](https://skills.sh/b/Firzus/agent-skills)](https://skills.sh/Firzus/agent-skills)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE)
-
-The stack is a set of skills that call each other, kept in
-[`skills/stack/`](./skills/stack). Next to it, the collection offers standalone
-skills for engineering, web, and game work that you can install one at a time.
-These are independent, community-maintained skills, not official vendor products.
 
 [The stack](#the-stack) · [How it works](#how-it-works) · [Get started](#get-started) · [Choose by task](#choose-by-task) · [Requirements](#requirements) · [All skills](#all-skills) · [Contribute](#contribute)
 
 ## The stack
 
-Agents fail in predictable ways: they build before understanding the request, ask
-you what the repository already says, grade their own work, bury you in jargon or
-in ceremony, and publish without asking. The stack answers each failure with an
-opinion.
+The [stack](./skills/stack) brings research, planning, implementation and
+independent review together in the `goal` skill. In Codex CLI, select
+`$goal` to start a project or `$review` for a standalone scored review.
+Codex reserves `/goal` and `/review` for built-in commands. With the
+Claude Code `stack` plugin, use `/stack:goal` or `/stack:review`.
 
-- **Understand before building.** The agent restates the outcome and how you will
-  both know it works before it changes any code.
-- **Facts are looked up; only your decisions are asked.** The agent reads the code,
-  history, and documentation first. It asks only about choices you own (behavior,
-  scope, cost, a step that is hard to undo) before the build starts, or when an
-  experiment the build meets needs your judgment, and takes every other choice
-  itself, telling you which it took and why. Once your decisions are settled,
-  it builds without reopening them.
-- **Linear in the standard workflow.** What one conversation
-  can deliver, from a typo to a feature across every layer, is done there
-  without a Linear project and ships as one pull request. Work
-  that needs several conversations becomes a Linear project: each conversation
-  does one issue or one take-stock and starts fresh from Linear, the agent plans only as far as
-  what is known, and takes stock with you whenever a result changes the way
-  ahead.
-- **Tests first.** Each behavior starts with a failing test wherever a test
-  boundary exists.
-- **Evidence over claims.** Independent read-only reviewers check requirements,
-  standards, and correctness, and the agent shows you the result running.
-- **Explained, not simplified.** The agent keeps the real technical terms, defines
-  each one the first time it appears, and presents every decision with its costs,
-  whether it can be undone, and a recommendation.
-- **You hold the keys.** Shipping (push and pull request), merging, and deploying
-  each wait for your explicit yes.
+```text
+$goal Make saved searches open in under one second on Windows.
+Keep results and sort order identical. Propose the product plan first.
+```
 
-The standard `/work` workflow uses a
-[shared operating policy](./skills/stack/setup-harness/references/operating-policy.md)
-for communication, authorization, delegation, verification and Git.
+The agent investigates existing solutions and edge cases before asking about
+choices you own, such as a trade-off between speed and accuracy. It proposes
+the plan in a short reply in your language. A request for a plan ends there.
+Implementation requires your approval of the plan. Commits, pushes, pull
+requests, merges and deployments each need your authorization.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    request([Your request]) --> work
-    work -.->|bug| debug[debug] -.-> work
-    work -.->|research or experiment asked for| answer[research · prototype]
-    work --> size{{Direct · Project}}
-    size -->|Direct| interview[interview, when decisions are open]
-    interview --> build[Build test-first]
-    size -->|Project| linear([Linear project you agree on])
-    linear -->|each Task or Bug, in its own conversation| build
-    build --> review[code-review]
-    review --> show([Result shown working])
-    answer -.-> evidence([Answer with its evidence])
-    show --> ship([Ship when you say yes])
+    request([Your goal]) --> research[Research and product plan]
+    research --> approval{Plan approved?}
+    approval -->|No| wait[Wait for your decision]
+    approval -->|Yes| build[Child threads implement and test]
+    build --> verify[Main thread integrates and verifies]
+    verify --> review{Independent review}
+    review -->|Corrections| build
+    review -->|Passed| show([Milestone demonstration])
+    show -->|More milestones| build
 ```
 
-For the standard workflow, start with `/work` and your request. The agent
-reads what the request touches, finds the cause first when it is a bug, then
-sizes the work:
+- **Research.** When a goal depends on how shipped software works,
+  [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) examines the
+  relevant files without running the software. The agent records file hashes,
+  cites each finding and flags what still needs testing.
+- **Implementation.** The main thread assigns all implementation, including
+  tests and corrections, to T3 Code child threads. Independent tasks can run
+  in parallel within host limits. A child reproduces the failure or starts
+  with a failing test where possible. The main thread checks the combined
+  result and leaves work pending if it cannot delegate it.
+- **Review.** The [review](./skills/stack/review/SKILL.md) skill covers
+  significant changes, batches of small changes and every integrated milestone.
+  Independent judges each score the same initial result. After corrections
+  within that comparison, only judges below the threshold (8/10 by default)
+  score again. Each retained score identifies the version its judge examined.
+  Every judge must meet the threshold, the current result must pass all
+  required checks and every blocker must be resolved.
+- **Resume.** Continue across milestones in one session or start a new one
+  with the `goal` skill and the project ID or checkpoint. Local records live under
+  `~/.firzus/goal-loop/projects/`. There is no background scheduler.
+  With your permission the agent syncs projects, milestones, documents and
+  issues to Linear without posting project updates.
 
-| Size | When | What you do |
-| --- | --- | --- |
-| Direct | One conversation can deliver the result, whatever its amount of code, including any experiment it needs | Answer the open decisions and judge the experiment, if any, check the result, say whether to ship |
-| Project | Several conversations: one cannot hold it all, or it first needs research across many sources or a decision you cannot take now | Agree on a Linear project and its first issues; then start a new conversation for each issue with `/work` on the project or one of its issues: the agent runs that issue, asks for the decisions its results call for and whether to ship each result, and takes stock with you when a milestone ends or results change the plan |
-
-A Project in `/work` needs Linear: when the agent cannot reach it, it stops and tells you
-how to reconnect. Direct work needs Linear only when it starts from a Linear
-issue.
-
-### Experimental project workflow
-
-Choose [goal-loop](./skills/stack/goal-loop/SKILL.md) to work through several
-milestones in one session and resume the same goal in another. The workflow
-runs without `setup-harness`. Code, comments, test names and Git text are in
-English. Product text keeps its intended language. Use your host's skill
-syntax, such as `$goal-loop` in Codex or the slash form below.
-
-```text
-/goal-loop Make saved searches open in under one second on Windows.
-Keep results and sort order identical. Propose the product plan first.
-```
-
-The agent researches existing methods, challenges edge cases and waits for
-your approval of the product plan before implementation. All replies, including
-reports, use the conversation language. The agent writes all Linear content
-in English and, with permission, maintains projects, milestones, documents
-and agent issues without posting project updates.
-Use `/goal-loop` with the project ID or checkpoint to resume. Local records
-live under `~/.firzus/goal-loop/projects/`. There is no background scheduler.
-
-Use [setup-models](./skills/stack/setup-models/SKILL.md) to preview and save
-global model choices and one fallback in `~/.firzus/goal-loop/models.md`.
-These choices apply only to the experimental workflow. The main thread
-uses [goal-review](./skills/stack/goal-review/SKILL.md) for significant changes,
-batches of small changes and every integrated milestone. Each model must
-score at least 8/10 by default. A missing reviewer leaves the review open.
+Replies and reports use the conversation language. Code, comments, test names,
+Git text and Linear content use English. Product text keeps its intended language.
 
 ## Get started
 
-You need a coding agent that supports skills and subagents, and Node.js and npm
-for the installer.
-
-Open a terminal in your project. The installer asks for your agent and
-destination. It installs in the project by default. Add `-g` to install globally.
-
-### Experimental workflow
+You need Node.js and npm for the installer. Check the
+[delegation and review requirements](#requirements) for your host.
+Run this command in your project and choose your agent and destination.
+Add `-g` to install globally.
 
 ```bash
-npx skills add Firzus/agent-skills --skill goal-loop goal-review setup-models research interview debug
+npx skills add Firzus/agent-skills --skill goal review setup-models research reverse-engineer interview debug
 ```
 
-Start with the [goal-loop example](#experimental-project-workflow).
-Run **setup-models** only if you want to configure model selection.
+Try the [example](#the-stack). It runs without `setup-harness`.
 
-### Standard workflow
-
-1. Install the standard stack.
-
-   ```bash
-   npx skills add Firzus/agent-skills --skill setup-harness work interview debug prototype research code-review
-   ```
-
-2. Run **setup-harness** once. It installs the shared operating policy in your
-   personal instructions, after showing you the complete change. The stack
-   relies on it.
-3. Run **/work** with a small request, for example `/work fix the typo in the
-   confirmation email`. Check the result it shows you, then tell it whether to ship.
+Optionally run [setup-models](./skills/stack/setup-models/SKILL.md) to inspect or
+customize model choices across projects. You can choose one fallback to
+replace an unavailable model on the affected task. The skill previews
+changes to `~/.firzus/goal-loop/models.md` before saving.
 
 If an invoked skill is not found, check the installation location and restart the
 session.
@@ -153,10 +100,10 @@ npx skills add Firzus/agent-skills --list
 # Choose skills interactively
 npx skills add Firzus/agent-skills
 
-# Manage installed skills
+# Manage installed skills, using code-review as an example
 npx skills list
-npx skills update work
-npx skills remove work
+npx skills update code-review
+npx skills remove code-review
 ```
 
 See the [skills CLI documentation](https://github.com/vercel-labs/skills)
@@ -166,23 +113,23 @@ for supported agents, installation modes, and troubleshooting.
 
 ## Choose by task
 
-Some skills work on their own, without the rest of the stack.
+You can also install individual skills for engineering, web and game work.
+These community-maintained skills are independent of the vendors.
 
 | I want to… | Start with | Needs the stack |
 | --- | --- | --- |
-| Take a request from idea to a shipped change | [work](./skills/stack/work/SKILL.md) | Yes |
-| Plan or resume a goal across milestones | [goal-loop](./skills/stack/goal-loop/SKILL.md) | Experimental |
-| Choose global models and one fallback for the experimental workflow | [setup-models](./skills/stack/setup-models/SKILL.md) | Experimental |
-| Ask different models to score a change against one rubric | [goal-review](./skills/stack/goal-review/SKILL.md) | Experimental |
+| Plan, implement or resume a goal across milestones | [goal](./skills/stack/goal/SKILL.md) | Yes |
+| Choose global models and one fallback | [setup-models](./skills/stack/setup-models/SKILL.md) | No |
+| Ask different models to score a change against one rubric | [review](./skills/stack/review/SKILL.md) | Yes |
 | Settle open decisions on a plan or feature | [interview](./skills/stack/interview/SKILL.md) | No |
 | Review an existing change without modifying it | [code-review](./skills/stack/code-review/SKILL.md) | No |
 | Diagnose a bug or verify an authorized fix | [debug](./skills/stack/debug/SKILL.md) | No |
 | Compare interface ideas or test feasibility | [prototype](./skills/stack/prototype/SKILL.md) | No |
 | Investigate a question across multiple sources | [research](./skills/stack/research/SKILL.md) | No |
+| Explain how shipped software works from its files | [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) | No |
 | Remove dead code and useless tests, refactor, or replace a slow system | [improve-codebase](./skills/engineering/improve-codebase/SKILL.md) | No |
 | Raise a quality, such as performance, to a target score out of 10 | [score](./skills/engineering/score/SKILL.md) | No |
 | Audit security boundaries in a codebase | [security-review](./skills/engineering/security-review/SKILL.md) | No |
-| Explain how shipped software works from its files | [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | No |
 
 ## Requirements
 
@@ -191,11 +138,10 @@ every action they can perform. Check the selected skill's prerequisites first.
 
 | Workflow | Additional requirements |
 | --- | --- |
-| Standard workflow, its skills used on their own, and engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
-| Standard /work projects | Git in the project, a Linear workspace the agent can read and write for Projects, and GitHub CLI or another way to open pull requests to ship |
+| `goal` | T3 Code child threads for implementation, a writable location for local records and Linear access for synchronization |
+| `review` | `goal` and `setup-models` installed alongside `review`. A host that can run and identify at least two distinct review models in fresh contexts. Each call uses the selected model's quota. T3 Code child threads for requested corrections. Node.js 18+ for the optional local panel calculator |
+| Engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
 | Independent reviews and delegated research | An agent with subagent support |
-| Experimental goal-loop | Install goal-loop, goal-review and setup-models alongside research, interview and debug. Local project memory requires a writable user home. Linear access is needed for synchronization |
-| Experimental goal-review | Install goal-loop and setup-models alongside goal-review. The host must launch and identify at least two distinct review models in fresh contexts. Each round uses their quotas. Node.js 18+ for the optional local panel calculator |
 | Target scores | An agent host that can delegate to at least one of Claude Opus, GPT Sol, Gemini Neon, and Grok, ideally several, as T3 Code can; each round uses every judge's quota |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |
@@ -205,11 +151,11 @@ every action they can perform. Check the selected skill's prerequisites first.
 | YouTube transcription | Available captions, or the audio/transcription tools required by the selected route |
 | Image generation | An authenticated Codex CLI setup with the image-generation capability described by the skill |
 | Wordmark lettering | The image-generation setup above, and the `potrace` npm package as a project dev dependency, added after approval |
-| Reverse engineering | Node.js 24.11+ for the reverse-engineer CLI, the fast route; the skill installs Ghidra, jadx or ilspycmd per user when a task needs them |
+| Reverse engineering | Local access to the relevant files. Node.js 24.11+ for the optional CLI. Some formats need Ghidra, jadx or ilspycmd, installed only with permission |
 
 Host support for installing skills does not guarantee identical behavior or tool
-availability. Explicit-invocation workflows such as **work**, **score**, **improve-codebase**,
-and **setup-harness** run only when you select them.
+availability. Select **goal**, **review**, **score**, **improve-codebase** or
+**setup-harness** explicitly to start them.
 
 ### Personal harness instructions
 
@@ -247,11 +193,11 @@ it into an application.
 
 ### Reverse-engineer companion CLI
 
-The [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) skill works
-with common shell tools alone, but it is faster and more economical with its
-read-only CLI, [cli/reverse-engineer](./cli/reverse-engineer/README.md). The skill
-runs the npm package `reverse-engineer` (alpha) with `npx`, so there is nothing to
-register with your agent.
+The [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) skill works
+with common shell tools or its optional
+[CLI](./cli/reverse-engineer/README.md). During research, agents use only
+tools already available to them. For standalone use, the skill can run the
+`reverse-engineer` npm package with `npx`.
 
 ## All skills
 
@@ -261,14 +207,14 @@ register with your agent.
 | --- | --- |
 | [code-review](./skills/stack/code-review/SKILL.md) | Independent read-only review of a change on requirements, standards, and correctness. |
 | [debug](./skills/stack/debug/SKILL.md) | Evidence-led diagnosis and verification of authorized bug fixes. |
-| [goal-loop](./skills/stack/goal-loop/SKILL.md) | Experimental project orchestration from an approved product plan to a demonstrated result across sessions. |
-| [goal-review](./skills/stack/goal-review/SKILL.md) | Experimental independent multi-model review of a change or an integrated milestone. |
+| [goal](./skills/stack/goal/SKILL.md) | Plan a goal, delegate implementation and demonstrate verified milestones across sessions. |
 | [interview](./skills/stack/interview/SKILL.md) | Settle the user's decisions in short question rounds, each explained and with a recommendation. |
 | [prototype](./skills/stack/prototype/SKILL.md) | Answer a design or feasibility question through an experiment. |
 | [research](./skills/stack/research/SKILL.md) | Multi-source investigation with a reusable evidence dossier. |
+| [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and a read-only CLI. |
+| [review](./skills/stack/review/SKILL.md) | Independent multi-model review of a change or an integrated milestone. |
 | [setup-harness](./skills/stack/setup-harness/SKILL.md) | Install the shared operating policy as reviewed personal instructions for selected harnesses. |
-| [setup-models](./skills/stack/setup-models/SKILL.md) | Configure global models, reasoning effort and one fallback for the experimental workflow. |
-| [work](./skills/stack/work/SKILL.md) | Entry point: size a request, settle decisions, build test-first, review, show, and ship on approval. |
+| [setup-models](./skills/stack/setup-models/SKILL.md) | Configure global models, reasoning effort and one fallback for `goal` and `review`. |
 
 ### Engineering
 
@@ -280,7 +226,6 @@ register with your agent.
 | [improve-codebase](./skills/engineering/improve-codebase/SKILL.md) | Orchestrate agents that remove dead code, slop, and redundant tests, refactor costly structures, and replace systems that miss a measured target. |
 | [instructions](./skills/engineering/instructions/SKILL.md) | Write and review project instructions and other agent-facing documentation outside skills. |
 | [monorepo](./skills/engineering/monorepo/SKILL.md) | Workspace structure, package boundaries, task graphs, caching, affected CI, and release verification. |
-| [reverse-engineer](./skills/engineering/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and a read-only CLI. |
 | [runbook](./skills/engineering/runbook/SKILL.md) | Write an interactive bash runbook that guides a person through manual setup, credentials, or a cutover. |
 | [score](./skills/engineering/score/SKILL.md) | Raise a quality of your project to a target score out of 10, judged each round by models from competing vendors. |
 | [security-review](./skills/engineering/security-review/SKILL.md) | Investigate codebase security boundaries and report evidence-backed findings. |

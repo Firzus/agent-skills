@@ -16,8 +16,8 @@ before the next question. For an existing approved plan, revisit only affected
 criteria. Preserve earlier decisions, record what supersedes them and seek
 approval for a changed product commitment before building that part.
 
-Use this decision format for each interview round. Explain the decision
-and why it matters. Give each option a letter and describe its benefits,
+When comparing options during the interview, explain the decision and
+why it matters. Give each option a letter and describe its benefits,
 costs, uncertainty and reversibility. Recommend one with a reason and name
 the priority that would change the recommendation.
 
@@ -47,9 +47,20 @@ see the difference, with the work each decision blocks.
 
 ## Plan agreement
 
-Fill the [product plan](../templates/plan.md). For each quantitative target
-freeze the workload, metric, sampling and acceptable variation. Include negative
-cases and preservation constraints. Distinguish product approval from authority
-to publish. A review score is a quality threshold, never the product objective.
-Capture the exact accepted revision, channel and decision. Silence, a tracker
-edit or an agent's recommendation cannot change the approved plan.
+Fill the [product plan](../templates/plan.md) for tracking and resumption.
+For each quantitative target freeze the workload, metric, sampling and
+acceptable variation. Include negative cases and preservation constraints.
+Distinguish product approval from authority to publish. A review score is a
+quality threshold, never the product objective.
+
+Summarize the plan directly in the conversation language. Make clear what
+each milestone delivers and how the user can verify it, the decisions made
+or still needed, exclusions, material costs or limits and where delivery
+stops. Keep technical decomposition in the record. Include the full document
+in chat only on request.
+
+When implementation is in scope, ask for approval or changes in that reply.
+Record the summary and decision against the exact plan revision. Approval
+covers only commitments presented to the user. For a revision, summarize
+the changes and their impact before seeking renewed approval. Silence, a
+tracker edit or an agent's recommendation cannot change the approved plan.

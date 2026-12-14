@@ -8,6 +8,124 @@ const round = {
   reports: panel.map((model, i) => ({ model, snapshot: "r3", score: [9, 7, 9][i] })),
 };
 
+const first = {
+  comparison: "batch", panel, attempted: panel, snapshot: "r1", checksPassed: true, blocked: false,
+  reports: panel.map((model, i) => ({ model, snapshot: "r1", score: [7, 9, 9.5][i] })),
+};
+const retry = { comparison: "batch", panel, prior: [first], snapshot: "r2" };
+const fixed = {
+  ...retry, attempted: ["a"], reports: [{ model: "a", snapshot: "r2", score: 8 }],
+  checksPassed: true, blocked: false,
+};
+
+test("7, 9 and 9.5 require only the first judge to reach 8 on the correction", () => {
+  assert.deepEqual(assess({ comparison: "batch", panel, snapshot: "r1" }).launch, panel);
+  assert.deepEqual(assess(retry).launch, ["a"]);
+  const result = assess(JSON.parse(JSON.stringify(fixed)));
+  assert.deepEqual(result.retained, first.reports.slice(1));
+  assert.equal(result.minimum, 8);
+  assert.equal(result.decision, "pass");
+});
+
+test("restore attempts and approvals separately without double dispatch or partial minima", () => {
+  const resumed = assess({ ...retry, attempted: ["a"] });
+  assert.deepEqual(resumed.waiting, ["a"]);
+  assert.deepEqual(resumed.launch, []);
+  assert.equal(resumed.minimum, undefined);
+  assert.equal(resumed.decision, "pending");
+  assert.throws(() => assess({ ...fixed, attempted: ["a", "b"] }));
+  assert.throws(() => assess({ ...fixed, reports: [first.reports[0]] }));
+  assert.throws(() => assess({ ...fixed, prior: [{ ...first, reports: first.reports.slice(1) }] }));
+});
+
+test("replay only complete matching rounds and count each minimum once", () => {
+  const { prior, ...second } = fixed;
+  second.reports = [{ ...second.reports[0], score: 7 }];
+  const third = { ...second, snapshot: "r3", reports: [{ ...second.reports[0], snapshot: "r3" }],
+    prior: [...prior, second] };
+  assert.equal(assess(third).decision, "escalate");
+  for (const change of [
+    { comparison: "other" }, { comparison: undefined }, { panel: ["a", "b"] }, { target: 9 },
+    { fallback: "d" }, { snapshot: "r1" }, { prior: [first, first] },
+    { prior: [{ ...first, attempted: ["a", "b"] }] }, { prior: [retry] },
+  ]) assert.throws(() => assess({ ...retry, ...change }));
+});
+
+test("start a new milestone without inheriting the last milestone's stalls", () => {
+  const next = { ...round, comparison: "milestone-2", history: [9, 9] };
+  for (const input of [next, { ...next, historyComparison: "milestone-1" }]) {
+    const result = assess(input);
+    assert.equal(result.decision, "correct");
+    assert.equal(result.best, 7);
+    assert.equal(result.stalls, 0);
+    assert.deepEqual(result.retained, []);
+  }
+});
+
+test("resume only matching minima and count each prior round once", () => {
+  const input = {
+    ...fixed, history: [7], historyComparison: first.comparison,
+    reports: [{ model: "a", snapshot: "r2", score: 7 }],
+  };
+  const resumed = assess(JSON.parse(JSON.stringify(input)));
+  assert.equal(resumed.stalls, 2);
+  assert.equal(resumed.decision, "escalate");
+  assert.deepEqual(resumed.retained, first.reports.slice(1));
+  const isolated = assess({ ...input, historyComparison: "other" });
+  assert.equal(isolated.stalls, 1);
+  assert.equal(isolated.decision, "correct");
+  assert.deepEqual(isolated.retained, resumed.retained);
+  assert.throws(() => assess({ ...input, historyComparison: " " }));
+  assert.throws(() => assess({ ...round, historyComparison: "batch", history: [7] }));
+});
+
+test("retain approvals at a custom target and recheck blockers without calling judges", () => {
+  const input = { ...retry, target: 7, prior: [{ ...first, target: 7, blocked: true }] };
+  assert.deepEqual(assess(input).launch, []);
+  assert.equal(assess(input).decision, "pending");
+  assert.equal(assess({ ...input, checksPassed: false, blocked: false }).decision, "correct");
+  assert.equal(assess({ ...input, checksPassed: true, blocked: true }).decision, "correct");
+  assert.equal(assess({ ...input, checksPassed: true, blocked: false }).decision, "pass");
+});
+
+test("reserve a passing fallback across corrections even when the primary recovers", () => {
+  const replaced = { ...first, fallback: "d", fallbackFor: "b", unavailable: ["b"],
+    attempted: ["a", "d", "c"], reports: first.reports.map(r => r.model === "b" ? { ...r, model: "d" } : r) };
+  const input = { ...retry, fallback: "d", prior: [replaced], unavailable: ["a", "c", "d"] };
+  assert.deepEqual(assess(input).missing, ["a"]);
+  assert.deepEqual(assess(input).launch, []);
+  assert.throws(() => assess({ ...input, fallbackFor: "a" }));
+  assert.equal(assess({ ...fixed, prior: [replaced], fallback: "d" }).decision, "pass");
+});
+
+test("never replace a running or uncertain attempt, including during replay", () => {
+  const pending = { comparison: "batch", panel, snapshot: "r1", fallback: "d",
+    fallbackFor: "a", attempted: panel };
+  assert.throws(() => assess(pending), /availability failure/);
+  const invalid = { ...pending, attempted: [...panel, "d"], checksPassed: true, blocked: true,
+    reports: [...first.reports.slice(1), { model: "d", snapshot: "r1", score: 8 }] };
+  assert.throws(() => assess({ ...retry, fallback: "d", prior: [invalid] }), /availability failure/);
+  assert.deepEqual(assess({ ...pending, unavailable: ["a"] }).launch, ["d"]);
+});
+
+test("accumulate approvals across multiple corrections and partial returns", () => {
+  const initial = { ...first, target: 9.5 };
+  const second = { panel, comparison: "batch", snapshot: "r2", target: 9.5 };
+  const input = { ...second, prior: [initial], unavailable: ["c"] };
+  assert.deepEqual(assess(input).launch, ["a", "b"]);
+  const a = { model: "a", snapshot: "r2", score: 10 };
+  assert.deepEqual(assess({ ...input, attempted: ["a"], reports: [a] }).launch, ["b"]);
+  const next = { ...second, attempted: ["a", "b"], checksPassed: true, blocked: false,
+    reports: [a, { model: "b", snapshot: "r2", score: 9 }] };
+  const third = { ...input, prior: [initial, next], snapshot: "r3" };
+  assert.deepEqual(assess(third).launch, ["b"]);
+  assert.deepEqual(assess(third).retained, [first.reports[2], a]);
+  const result = assess({ ...third, attempted: ["b"], checksPassed: true, blocked: false,
+    reports: [{ model: "b", snapshot: "r3", score: 10 }] });
+  assert.equal(result.minimum, 9.5);
+  assert.equal(result.decision, "pass");
+});
+
 test("reserve all primaries before considering the fallback", () => {
   const request = { panel, unavailable: ["a"], fallback: "c", snapshot: "r1" };
   const partial = assess(request);

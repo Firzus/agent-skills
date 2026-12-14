@@ -34,8 +34,9 @@ not already evident.
 
 ## What each question contains
 
-Write each question to the decision format of the operating policy, with each
-option on its own line and lettered so the user can answer briefly (such as
+Use the caller's decision format when supplied. Otherwise explain what
+changes, compare the options and recommend one with a reason. Letter each
+option on its own line so the user can answer briefly (such as
 `1b`). Ask in a plain message, not through a harness question tool, whose short
 labels cannot carry each option's gains, costs, and reversibility.
 

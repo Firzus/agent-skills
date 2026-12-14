@@ -44,9 +44,10 @@ configured fallback automatically if permitted and available. Use its effort.
 Do not rotate through other models, substitute for poor scores, or override
 a host refusal or a user's stricter model choice. For a failed live task,
 first establish that it stopped and reconcile partial effects. For reviews,
-reserve all available primary models **before** assigning the fallback.
-It can fill only one vacancy and never another seat if already participating.
-Use the [panel procedure](../../goal-review/SKILL.md#2-dispatch-one-blind-round)
+reserve all primary models and retained approvals **before** assigning the
+fallback. It can fill only one vacancy and stays with that seat once it
+returns a verified score, including across corrections.
+Use the [panel procedure](../../review/SKILL.md#2-dispatch-one-blind-round)
 even when launching in batches.
 
 A skill cannot guarantee a parent switch. Check the actual main model against

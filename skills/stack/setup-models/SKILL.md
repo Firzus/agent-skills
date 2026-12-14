@@ -1,10 +1,10 @@
 ---
 name: setup-models
-description: Use on an explicit request to inspect, set or reset the global models, reasoning effort, review panel or fallback for the experimental goal-loop stack.
+description: Use on an explicit request to inspect, set or reset the global models, reasoning effort, review panel or fallback for the goal and review skills.
 disable-model-invocation: true
 ---
 
-# Configure the experimental stack
+# Configure models for `goal` and `review`
 
 Run only on explicit request. One personal mapping applies across projects.
 Assign models to activities, independently of how many agents a project
@@ -42,9 +42,9 @@ stable order, each with its own selector and effort if needed.
 
 ```markdown
 <!-- goal-loop models begin -->
-## Global models for goal-loop and goal-review
+## Global models for the goal and review skills
 
-Apply these choices only to the experimental stack across all projects.
+Apply these choices across projects.
 
 | Activity | Model selector | Reasoning effort |
 | --- | --- | --- |
@@ -61,7 +61,8 @@ Apply these choices only to the experimental stack across all projects.
 ```
 
 Show the complete diff, personal destination, reach across projects, expected
-calls per review pass, fallback collisions and any parent switch needed.
+calls for the full initial panel and only below-target judges after a
+correction, fallback collisions and any parent switch needed.
 During initial setup, if no fallback has been selected, propose a broadly
 available model and explain the effect of leaving it unset. A reset does
 not add new selections. Never infer consent to extra usage.
@@ -81,4 +82,4 @@ state before retrying. Report partial changes and any pending manual step.
 Distinguish saved, loaded and observed at runtime. Use available host evidence
 for each. Never start a paid probe or change the current model to test loading.
 Return the mapping and the next invocation it affects. A running review keeps
-its agreed panel until reconciled by [goal-review](../goal-review/SKILL.md).
+its agreed panel until reconciled by [review](../review/SKILL.md).

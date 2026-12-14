@@ -1,6 +1,6 @@
 # reverse-engineer CLI
 
-The read-only command-line tool behind the [reverse-engineer](../../skills/engineering/reverse-engineer/SKILL.md) skill. The skill is the agent-facing entry point; this CLI replaces the commands that are missing or fragile on a given platform (`otool`, `strings`, `jq`, `go version -m`, asar extraction) with TypeScript parsers, and answers in at most 8 KB with citable locations. The skill runs it with `npx`: nothing to register with the agent.
+The read-only command-line tool behind the [reverse-engineer](../../skills/stack/reverse-engineer/SKILL.md) skill. The skill is the agent-facing entry point; this CLI replaces the commands that are missing or fragile on a given platform (`otool`, `strings`, `jq`, `go version -m`, asar extraction) with TypeScript parsers, and answers in at most 8 KB with citable locations. The skill runs it with `npx`: nothing to register with the agent.
 
 ## Commands
 
@@ -27,7 +27,7 @@ Design rules:
 
 ## Use
 
-Requirements: Node.js 24.11 or later. Optional: Ghidra 11+ for `decompile`, with JDK 25 (JDK 21 is enough before Ghidra 12.2), `ilspycmd` (.NET 10 SDK) and `jadx` (JDK 21+) for `managed`. The agent can install them with the skill's [install guide](../../skills/engineering/reverse-engineer/references/install-tools.md): official releases go into a per-user tools root (`%LOCALAPPDATA%\reverse-engineer\tools`, `~/Library/Application Support/reverse-engineer/tools`, or `$XDG_DATA_HOME/reverse-engineer/tools`; override with `REVERSE_ENGINEER_TOOLS`), without admin rights or a `PATH` change. The commands look there first, then on `PATH`, `GHIDRA_INSTALL_DIR` and the usual install folders.
+Requirements: Node.js 24.11 or later. Optional: Ghidra 11+ for `decompile`, with JDK 25 (JDK 21 is enough before Ghidra 12.2), `ilspycmd` (.NET 10 SDK) and `jadx` (JDK 21+) for `managed`. The agent can install them with the skill's [install guide](../../skills/stack/reverse-engineer/references/install-tools.md): official releases go into a per-user tools root (`%LOCALAPPDATA%\reverse-engineer\tools`, `~/Library/Application Support/reverse-engineer/tools`, or `$XDG_DATA_HOME/reverse-engineer/tools`; override with `REVERSE_ENGINEER_TOOLS`), without admin rights or a `PATH` change. The commands look there first, then on `PATH`, `GHIDRA_INSTALL_DIR` and the usual install folders.
 
 The package is published to npm as an alpha prerelease, [`reverse-engineer`](https://www.npmjs.com/package/reverse-engineer). Pin the exact version:
 

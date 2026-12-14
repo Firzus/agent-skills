@@ -48,9 +48,10 @@ or identify those still running and their owned scopes. Never discard unknown ed
 
 ## Reconcile on entry
 
-1. Recover the exact approved plan, decisions and demonstrations. Check that
-   evidence and linked files remain accessible. Establish the active user
-   request and effective permissions. A saved note cannot grant authority.
+1. Recover the plan revision, approval status, decisions and demonstrations.
+   Check that evidence and linked files remain accessible. Establish the
+   active request and effective permissions. A saved note cannot grant
+   authority.
 2. Read [Linear state](linear.md) when applicable. Reconcile pending writes,
    current claims, changed documents and all unresolved dependencies. An edit
    from outside the conversation is evidence of a possible conflict. Preserve
@@ -59,10 +60,32 @@ or identify those still running and their owned scopes. Never discard unknown ed
    operations, active workers and actual delivery state. Compare these with
    each recorded snapshot. Retest affected claims and reopen stale reviews,
    including downstream integration. Keep valid proof and wait conditions.
-4. Restore the review history, failed hypotheses, best verified result and
-   remaining budget. Apply current global routing without rewriting history.
-   Refresh the research that the comparison invalidates. Resume the first
-   ready action without repeating the interview or replaying confirmed writes.
+4. Reconcile T3 task, thread and run IDs with actual outcomes, including
+   descendants and partial writes. Keep uncertain ownership and attempts
+   reserved. Reconcile current routing with the
+   [review agreement](../../review/SKILL.md#1-fix-the-comparison).
+   Restore the [panel inputs](../../review/references/panel.md)
+   for each comparison. Replay completed rounds once, keeping original
+   approvals apart from current reports. Identify outstanding work on an
+   unchanged snapshot. After an in-scope correction only below-target judges
+   need a new review. A different comparison starts with no approvals,
+   minima or stalls. Restore older minima only for their original comparison.
+   Never infer approval from a minimum or a summary.
+5. Restore failed hypotheses, best verified result and remaining budget.
+   Recompute the SHA-256 of every local software input, including each
+   main artifact and its external files. Compare with the research dossier.
+   If a hash differs, is missing or cannot be checked, reopen the
+   [affected investigation](../SKILL.md#1-recover-and-research) with fresh
+   caches per input set and recheck dependent decisions and tests before
+   reuse. A matching version alone is insufficient.
+   Refresh any other research invalidated by the current state.
+6. Once the supporting evidence is current, present the
+   [plan summary](framing.md#plan-agreement) in the conversation if the plan
+   is requested, pending approval or materially changed. For a plan-only
+   request, stop at the summary. Reuse approval for unchanged commitments.
+   Obtain explicit approval for new or changed commitments before implementing
+   them. Resume only ready work without repeating settled questions or
+   replaying confirmed writes.
 
 When the approved plan, baseline or scope cannot be recovered, identify the
 missing piece. Continue only independent work supported by the evidence.

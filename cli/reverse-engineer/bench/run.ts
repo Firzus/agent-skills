@@ -55,7 +55,7 @@ const ARMS: Record<string, Arm> = {
     mcp: join(WORK, "rea-mcp.json"),
   },
   re: {
-    skill: { name: "reverse-engineer", source: join(REPO, "..", "..", "skills", "engineering", "reverse-engineer") },
+    skill: { name: "reverse-engineer", source: join(REPO, "..", "..", "skills", "stack", "reverse-engineer") },
     // The skill runs the published package; the benchmark measures the local build.
     prepare: (skillDir) => {
       const file = join(skillDir, "SKILL.md");
