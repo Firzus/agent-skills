@@ -53,7 +53,8 @@ acceptable variation. Include negative cases and preservation constraints.
 Distinguish product approval from authority to publish. A review score is a
 quality threshold, never the product objective.
 
-Summarize the plan directly in the conversation language. Make clear what
+Summarize the plan in the conversation language so the user can decide
+without opening a file or a Linear document. Make clear what
 each milestone delivers and how the user can verify it, the decisions made
 or still needed, exclusions, material costs or limits and where delivery
 stops. Keep technical decomposition in the record. Include the full document

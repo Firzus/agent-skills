@@ -19,8 +19,7 @@
         "./skills/stack/research",
         "./skills/stack/reverse-engineer",
         "./skills/stack/review",
-        "./skills/stack/setup-harness",
-        "./skills/stack/setup-models"
+        "./skills/stack/setup-harness"
       ]
     },
     {
@@ -76,7 +75,6 @@
         "./skills/engineering/instructions",
         "./skills/engineering/monorepo",
         "./skills/engineering/runbook",
-        "./skills/engineering/score",
         "./skills/engineering/security-review",
         "./skills/engineering/skills",
         "./skills/engineering/video-report",

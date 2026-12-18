@@ -41,22 +41,16 @@ the returned changes against it before integration.
 
 ## 1. Recover and research
 
-1. Read applicable project instructions, relevant code and tests. Read
-   [global routing](../setup-models/references/routing.md) and follow it
-   throughout, including inside specialist procedures. Find or initialize the
-   [project record](references/resume.md) before assuming a fresh start.
-   Resolve the repository, requested scope, existing decisions and ownership.
+1. Read the project instructions, relevant code, tests and
+   [service tier rule](references/missions.md#service-tier). Find or initialize
+   the [project record](references/resume.md). Confirm scope and ownership.
    For Linear work also read [tracker rules](references/linear.md).
-2. Before asking product questions or proposing a design, run
-   [deep research](../research/SKILL.md) on existing methods. Bound the first
-   investigation to known use cases and plausible interpretations so it can
-   proceed without an interview, even for an open-ended idea. Investigate the
-   current implementation, history, tests, domain documents, alternatives,
-   known failures and relevant primary sources. Include contrary evidence and
-   independent verification. Keep private details out of external queries.
-   Run the research procedure from the main thread. Reuse its existing dossier
-   on continuation, checking what changed and investigating only stale or
-   missing evidence. Never ask the user to supply a discoverable fact.
+2. Before product questions or design proposals, lead
+   [deep research](../research/SKILL.md) from the main thread. Bound even an
+   open-ended idea by known use cases and plausible interpretations. Compare
+   the current implementation, history, tests and known failures with domain
+   documents, primary sources and alternatives. On resume investigate only
+   stale or missing evidence in the existing dossier.
 3. Whenever a decision depends on shipped software, including a reference
    version or an unexplained difference during verification, use
    [reverse-engineer](../reverse-engineer/SKILL.md) as part of research.
@@ -77,14 +71,11 @@ unverified gate. A research-only request ends at the checked answer.
 
 ## 2. Agree on the product
 
-Use [framing and experiments](references/framing.md) for the comparison and
-decision format. Present the researched understanding, challenge the important
-edge cases and run the [interview rounds](../interview/SKILL.md#rounds).
-Keep the detailed [product plan](templates/plan.md) in the project record.
-Present the proposal directly in the conversation, in the user's language.
-Use a [short, self-contained summary](references/framing.md#plan-agreement)
-for both the final interview confirmation and plan approval. The user must
-be able to decide without opening a file or reading a Linear document.
+Use [framing and experiments](references/framing.md) to challenge the
+important cases. Run the [interview rounds](../interview/SKILL.md#rounds)
+for decisions the user owns. Save the [product plan](templates/plan.md)
+and use one [summary in chat](references/framing.md#plan-agreement) for
+interview confirmation and plan approval.
 
 **Wait for explicit approval of the product plan before implementation.**
 Approval of an option, research result or prototype alone does not approve
@@ -106,18 +97,15 @@ Materialize the approved plan as [milestones](templates/milestone.md) and
 what each issue must prove. Detail the current milestone and refine later
 work as information arrives. The main thread repeats the following until step 4.
 
-1. **Select.** Before first edits, [preserve each milestone baseline](references/resume.md#record-transitions).
-   Compare current evidence with each criterion. Reopen any
-   invalidated result. Choose the smallest ready work that removes a blocker
-   or proves a missing outcome. Check dependencies and ownership first.
-   Park only paths waiting on a user judgment, review, resource or authority.
-   Other approved work can proceed, including across milestones when independent.
-2. **Delegate.** Follow [mission and integration rules](references/missions.md).
-   Give coupled work to one child. Run independent missions in parallel
-   within limits. Keep critical decisions and reviewer dispatch in the main thread.
-3. **Prove.** Require the failing case first, verify the integrated behavior and
-   inspect evidence from the exact revision. Record the [result](templates/result.md)
-   or remaining gap. A passing component can fail in combination.
+1. **Select.** [Preserve the milestone baseline](references/resume.md#record-transitions)
+   before edits. Check current evidence against each criterion and reopen
+   invalidated results. Choose the smallest ready task that unblocks work or
+   proves a criterion. Pause only tasks awaiting a user decision, review,
+   resource or authorization. Continue independent work across milestones.
+2. **Delegate.** Follow the [mission and integration rules](references/missions.md)
+   to split work, assign owners and verify their returns.
+3. **Prove.** Check the integrated behavior on the exact revision and record
+   the [result](templates/result.md) or remaining gap.
 4. **Review.** Apply the [adaptive review policy](#adaptive-review) below.
    Assign confirmed fixes to child threads. Preserve blocked reviews across
    sessions. Recheck all dependent evidence after a correction.
@@ -148,10 +136,10 @@ continue without an extra approval unless an agreed judgment is due.
 ### Stagnation
 
 A new attempt needs a new hypothesis or discriminating evidence. After two
-consecutive attempts without progress on the same objective, use the escalation
-selection to challenge the shared premise, deepen research or compare another
-approach. Test the most informative alternative. Within a review use its own
-minimum-score counter, never a second outer retry counter. Preserve the goal,
+consecutive attempts without progress on the same objective, challenge the
+shared premise, deepen research or compare another approach. Test the most
+informative alternative. Within a review use its own minimum-score counter,
+never a second outer retry counter. Preserve the goal,
 constraints and prior evidence. No arbitrary attempt cap. Respect any user
 budget. If the remaining options need a product concession, present the
 evidence, consequences and recommendation.

@@ -77,15 +77,10 @@ Run this command in your project and choose your agent and destination.
 Add `-g` to install globally.
 
 ```bash
-npx skills add Firzus/agent-skills --skill goal review setup-models research reverse-engineer interview debug
+npx skills add Firzus/agent-skills --skill goal review research reverse-engineer interview debug
 ```
 
 Try the [example](#the-stack). It runs without `setup-harness`.
-
-Optionally run [setup-models](./skills/stack/setup-models/SKILL.md) to inspect or
-customize model choices across projects. You can choose one fallback to
-replace an unavailable model on the affected task. The skill previews
-changes to `~/.firzus/goal-loop/models.md` before saving.
 
 If an invoked skill is not found, check the installation location and restart the
 session.
@@ -119,7 +114,6 @@ These community-maintained skills are independent of the vendors.
 | I want to… | Start with | Needs the stack |
 | --- | --- | --- |
 | Plan, implement or resume a goal across milestones | [goal](./skills/stack/goal/SKILL.md) | Yes |
-| Choose global models and one fallback | [setup-models](./skills/stack/setup-models/SKILL.md) | No |
 | Ask different models to score a change against one rubric | [review](./skills/stack/review/SKILL.md) | Yes |
 | Settle open decisions on a plan or feature | [interview](./skills/stack/interview/SKILL.md) | No |
 | Review an existing change without modifying it | [code-review](./skills/stack/code-review/SKILL.md) | No |
@@ -128,7 +122,6 @@ These community-maintained skills are independent of the vendors.
 | Investigate a question across multiple sources | [research](./skills/stack/research/SKILL.md) | No |
 | Explain how shipped software works from its files | [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) | No |
 | Remove dead code and useless tests, refactor, or replace a slow system | [improve-codebase](./skills/engineering/improve-codebase/SKILL.md) | No |
-| Raise a quality, such as performance, to a target score out of 10 | [score](./skills/engineering/score/SKILL.md) | No |
 | Audit security boundaries in a codebase | [security-review](./skills/engineering/security-review/SKILL.md) | No |
 
 ## Requirements
@@ -139,10 +132,9 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Workflow | Additional requirements |
 | --- | --- |
 | `goal` | T3 Code child threads for implementation, a writable location for local records and Linear access for synchronization |
-| `review` | `goal` and `setup-models` installed alongside `review`. A host that can run and identify at least two distinct review models in fresh contexts. Each call uses the selected model's quota. T3 Code child threads for requested corrections. Node.js 18+ for the optional local panel calculator |
+| `review` | `goal` installed alongside `review`. A host that can run and identify all three [judges](./skills/stack/review/SKILL.md#1-fix-the-comparison) at their specified efforts in fresh contexts. Each call uses the selected model's quota. T3 Code child threads for requested corrections. Node.js 18+ for the optional local panel calculator |
 | Engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
 | Independent reviews and delegated research | An agent with subagent support |
-| Target scores | An agent host that can delegate to at least one of Claude Opus, GPT Sol, Gemini Neon, and Grok, ideally several, as T3 Code can; each round uses every judge's quota |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |
 | Agent play in Unity | The Unity CLI with `com.unity.pipeline` in the project, the Input System active, Python 3, and a host that can run the skill's play model as a subagent; FFmpeg to film a session |
@@ -154,7 +146,7 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Reverse engineering | Local access to the relevant files. Node.js 24.11+ for the optional CLI. Some formats need Ghidra, jadx or ilspycmd, installed only with permission |
 
 Host support for installing skills does not guarantee identical behavior or tool
-availability. Select **goal**, **review**, **score**, **improve-codebase** or
+availability. Select **goal**, **review**, **improve-codebase** or
 **setup-harness** explicitly to start them.
 
 ### Personal harness instructions
@@ -214,7 +206,6 @@ tools already available to them. For standalone use, the skill can run the
 | [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) | Explain shipped software (Electron apps, native binaries and Node addons, Go/Rust, .NET, APK) from its files, with cited evidence and a read-only CLI. |
 | [review](./skills/stack/review/SKILL.md) | Independent multi-model review of a change or an integrated milestone. |
 | [setup-harness](./skills/stack/setup-harness/SKILL.md) | Install the shared operating policy as reviewed personal instructions for selected harnesses. |
-| [setup-models](./skills/stack/setup-models/SKILL.md) | Configure global models, reasoning effort and one fallback for `goal` and `review`. |
 
 ### Engineering
 
@@ -227,7 +218,6 @@ tools already available to them. For standalone use, the skill can run the
 | [instructions](./skills/engineering/instructions/SKILL.md) | Write and review project instructions and other agent-facing documentation outside skills. |
 | [monorepo](./skills/engineering/monorepo/SKILL.md) | Workspace structure, package boundaries, task graphs, caching, affected CI, and release verification. |
 | [runbook](./skills/engineering/runbook/SKILL.md) | Write an interactive bash runbook that guides a person through manual setup, credentials, or a cutover. |
-| [score](./skills/engineering/score/SKILL.md) | Raise a quality of your project to a target score out of 10, judged each round by models from competing vendors. |
 | [security-review](./skills/engineering/security-review/SKILL.md) | Investigate codebase security boundaries and report evidence-backed findings. |
 | [skills](./skills/engineering/skills/SKILL.md) | Discover, install, maintain, and author agent skills. |
 | [video-report](./skills/engineering/video-report/SKILL.md) | Record video evidence of real application behavior. |
