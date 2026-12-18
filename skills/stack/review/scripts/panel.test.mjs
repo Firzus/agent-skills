@@ -1,8 +1,37 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { assess } from "./panel.mjs";
+import { assess, parseReviewers } from "./panel.mjs";
 
-const panel = ["a", "b", "c"];
+const expectedReviewers = [
+  { provider: "Antigravity", model: "gemini-4-neon", effort: "xhigh" },
+  { provider: "Codex", model: "gpt-6.3-astra", effort: "xhigh" },
+  { provider: "Claude Agent", model: "claude-opus-5-5", effort: "xhigh" },
+];
+const panel = expectedReviewers.map(judge => judge.model);
+const [gemini, gpt, opus] = panel;
+
+test("require all three configured judges at xhigh with LF and CRLF line endings", () => {
+  const skill = readFileSync(new URL("../SKILL.md", import.meta.url), "utf8");
+  for (const newline of ["\n", "\r\n"]) {
+    assert.deepEqual(parseReviewers(skill.replace(/\r?\n/g, newline)), expectedReviewers);
+  }
+});
+
+test("reject missing, incomplete, duplicate and oversized judge tables", () => {
+  assert.throws(() => parseReviewers("# Review"), /Missing judge table/);
+  const header = "| Provider | Model | Reasoning effort |\n| --- | --- | --- |";
+  const rows = expectedReviewers.map(({ provider, model }) => `| ${provider} | \`${model}\` | \`xhigh\` |`);
+  const table = [header, ...rows].join("\n");
+  assert.deepEqual(parseReviewers(table), expectedReviewers);
+  assert.deepEqual(parseReviewers(table.replace("xhigh", "high"))[0], { ...expectedReviewers[0], effort: "high" });
+  assert.throws(() => parseReviewers(table.replace("Codex", " ")), /Invalid judge table/);
+  assert.throws(() => parseReviewers(table.replace("---", "invalid")), /Invalid judge table/);
+  for (const invalid of [rows.slice(1), [rows[0], rows[1], rows[0]], [...rows, rows[0]], [...rows, "| invalid |"]]) {
+    assert.throws(() => parseReviewers([header, ...invalid].join("\n")), /Invalid judge table/);
+  }
+});
+
 const round = {
   panel, attempted: panel, snapshot: "r3", checksPassed: true, blocked: false,
   reports: panel.map((model, i) => ({ model, snapshot: "r3", score: [9, 7, 9][i] })),
@@ -14,13 +43,13 @@ const first = {
 };
 const retry = { comparison: "batch", panel, prior: [first], snapshot: "r2" };
 const fixed = {
-  ...retry, attempted: ["a"], reports: [{ model: "a", snapshot: "r2", score: 8 }],
+  ...retry, attempted: [gemini], reports: [{ model: gemini, snapshot: "r2", score: 8 }],
   checksPassed: true, blocked: false,
 };
 
 test("7, 9 and 9.5 require only the first judge to reach 8 on the correction", () => {
   assert.deepEqual(assess({ comparison: "batch", panel, snapshot: "r1" }).launch, panel);
-  assert.deepEqual(assess(retry).launch, ["a"]);
+  assert.deepEqual(assess(retry).launch, [gemini]);
   const result = assess(JSON.parse(JSON.stringify(fixed)));
   assert.deepEqual(result.retained, first.reports.slice(1));
   assert.equal(result.minimum, 8);
@@ -28,12 +57,12 @@ test("7, 9 and 9.5 require only the first judge to reach 8 on the correction", (
 });
 
 test("restore attempts and approvals separately without double dispatch or partial minima", () => {
-  const resumed = assess({ ...retry, attempted: ["a"] });
-  assert.deepEqual(resumed.waiting, ["a"]);
+  const resumed = assess({ ...retry, attempted: [gemini] });
+  assert.deepEqual(resumed.waiting, [gemini]);
   assert.deepEqual(resumed.launch, []);
   assert.equal(resumed.minimum, undefined);
   assert.equal(resumed.decision, "pending");
-  assert.throws(() => assess({ ...fixed, attempted: ["a", "b"] }));
+  assert.throws(() => assess({ ...fixed, attempted: [gemini, gpt] }));
   assert.throws(() => assess({ ...fixed, reports: [first.reports[0]] }));
   assert.throws(() => assess({ ...fixed, prior: [{ ...first, reports: first.reports.slice(1) }] }));
 });
@@ -45,9 +74,9 @@ test("replay only complete matching rounds and count each minimum once", () => {
     prior: [...prior, second] };
   assert.equal(assess(third).decision, "escalate");
   for (const change of [
-    { comparison: "other" }, { comparison: undefined }, { panel: ["a", "b"] }, { target: 9 },
+    { comparison: "other" }, { comparison: undefined }, { panel: [gemini, gpt] }, { target: 9 },
     { fallback: "d" }, { snapshot: "r1" }, { prior: [first, first] },
-    { prior: [{ ...first, attempted: ["a", "b"] }] }, { prior: [retry] },
+    { prior: [{ ...first, attempted: [gemini, gpt] }] }, { prior: [retry] },
   ]) assert.throws(() => assess({ ...retry, ...change }));
 });
 
@@ -65,7 +94,7 @@ test("start a new milestone without inheriting the last milestone's stalls", () 
 test("resume only matching minima and count each prior round once", () => {
   const input = {
     ...fixed, history: [7], historyComparison: first.comparison,
-    reports: [{ model: "a", snapshot: "r2", score: 7 }],
+    reports: [{ model: gemini, snapshot: "r2", score: 7 }],
   };
   const resumed = assess(JSON.parse(JSON.stringify(input)));
   assert.equal(resumed.stalls, 2);
@@ -88,119 +117,79 @@ test("retain approvals at a custom target and recheck blockers without calling j
   assert.equal(assess({ ...input, checksPassed: true, blocked: false }).decision, "pass");
 });
 
-test("reserve a passing fallback across corrections even when the primary recovers", () => {
-  const replaced = { ...first, fallback: "d", fallbackFor: "b", unavailable: ["b"],
-    attempted: ["a", "d", "c"], reports: first.reports.map(r => r.model === "b" ? { ...r, model: "d" } : r) };
-  const input = { ...retry, fallback: "d", prior: [replaced], unavailable: ["a", "c", "d"] };
-  assert.deepEqual(assess(input).missing, ["a"]);
-  assert.deepEqual(assess(input).launch, []);
-  assert.throws(() => assess({ ...input, fallbackFor: "a" }));
-  assert.equal(assess({ ...fixed, prior: [replaced], fallback: "d" }).decision, "pass");
+test("reject substitutions in current and replayed rounds", () => {
+  for (const change of [{ fallback: "d" }, { fallbackFor: gpt }]) {
+    assert.throws(() => assess({ ...round, ...change }), /Unknown panel field/);
+    assert.throws(() => assess({ ...retry, prior: [{ ...first, ...change }] }), /Unknown panel field/);
+  }
+  assert.throws(() => assess({ panel: [gemini, gpt], snapshot: "r1" }));
+  assert.throws(() => assess({ ...round, unavailable: ["d"] }));
 });
 
-test("never replace a running or uncertain attempt, including during replay", () => {
-  const pending = { comparison: "batch", panel, snapshot: "r1", fallback: "d",
-    fallbackFor: "a", attempted: panel };
-  assert.throws(() => assess(pending), /availability failure/);
-  const invalid = { ...pending, attempted: [...panel, "d"], checksPassed: true, blocked: true,
-    reports: [...first.reports.slice(1), { model: "d", snapshot: "r1", score: 8 }] };
-  assert.throws(() => assess({ ...retry, fallback: "d", prior: [invalid] }), /availability failure/);
-  assert.deepEqual(assess({ ...pending, unavailable: ["a"] }).launch, ["d"]);
+test("reject a substituted judge even when all reports agree with the substitution", () => {
+  const judges = [gemini, gpt, "other"];
+  const reports = judges.map(model => ({ model, snapshot: round.snapshot, score: 9 }));
+  assert.throws(() => assess({ ...round, panel: judges, attempted: judges, reports }), /Unexpected reviewer/);
+});
+
+test("reject a fourth judge before dispatch", () => {
+  assert.throws(() => assess({ panel: [...panel, "other"], snapshot: "r1" }), /distinct reviewers/);
+});
+
+test("keep an interrupted attempt reserved until its outcome is known", () => {
+  const input = { ...round, unavailable: [gpt], reports: [round.reports[0], round.reports[2]] };
+  const result = assess(input);
+  assert.deepEqual(result.missing, [gpt]);
+  assert.deepEqual(result.waiting, []);
+  assert.deepEqual(result.launch, []);
+  assert.equal(result.decision, "pending");
+  assert.equal(result.minimum, undefined);
+  const recovered = { ...input, unavailable: [] };
+  assert.deepEqual(assess(recovered).launch, []);
+  assert.deepEqual(assess({ ...recovered, attempted: [gemini, opus] }).launch, [gpt]);
 });
 
 test("accumulate approvals across multiple corrections and partial returns", () => {
   const initial = { ...first, target: 9.5 };
   const second = { panel, comparison: "batch", snapshot: "r2", target: 9.5 };
-  const input = { ...second, prior: [initial], unavailable: ["c"] };
-  assert.deepEqual(assess(input).launch, ["a", "b"]);
-  const a = { model: "a", snapshot: "r2", score: 10 };
-  assert.deepEqual(assess({ ...input, attempted: ["a"], reports: [a] }).launch, ["b"]);
-  const next = { ...second, attempted: ["a", "b"], checksPassed: true, blocked: false,
-    reports: [a, { model: "b", snapshot: "r2", score: 9 }] };
+  const input = { ...second, prior: [initial], unavailable: [opus] };
+  assert.deepEqual(assess(input).launch, [gemini, gpt]);
+  const a = { model: gemini, snapshot: "r2", score: 10 };
+  assert.deepEqual(assess({ ...input, attempted: [gemini], reports: [a] }).launch, [gpt]);
+  const next = { ...second, attempted: [gemini, gpt], checksPassed: true, blocked: false,
+    reports: [a, { model: gpt, snapshot: "r2", score: 9 }] };
   const third = { ...input, prior: [initial, next], snapshot: "r3" };
-  assert.deepEqual(assess(third).launch, ["b"]);
+  assert.deepEqual(assess(third).launch, [gpt]);
   assert.deepEqual(assess(third).retained, [first.reports[2], a]);
-  const result = assess({ ...third, attempted: ["b"], checksPassed: true, blocked: false,
-    reports: [{ model: "b", snapshot: "r3", score: 10 }] });
+  const result = assess({ ...third, attempted: [gpt], checksPassed: true, blocked: false,
+    reports: [{ model: gpt, snapshot: "r3", score: 10 }] });
   assert.equal(result.minimum, 9.5);
   assert.equal(result.decision, "pass");
 });
 
-test("reserve all primaries before considering the fallback", () => {
-  const request = { panel, unavailable: ["a"], fallback: "c", snapshot: "r1" };
-  const partial = assess(request);
-  assert.deepEqual(partial.launch, ["b", "c"]);
-  assert.deepEqual(partial.missing, ["a"]);
-  assert.equal(partial.decision, "pending");
-  assert.deepEqual(assess({ ...request, attempted: ["b", "c"] }).launch, []);
-});
-
-test("one fallback covers at most one seat, even with multiple outages", () => {
-  const request = { panel, unavailable: ["a", "b"], fallback: "d", snapshot: "r1" };
-  assert.deepEqual(assess(request).launch, ["d", "c"]);
-  assert.deepEqual(assess(request).missing, ["b"]);
-  assert.deepEqual(assess({ ...request, unavailable: ["a", "b", "d"] }).launch, ["c"]);
-});
-
-test("pin the replacement to its original seat across outages and recovery", () => {
-  const first = { panel, unavailable: ["b"], fallback: "d", snapshot: "r3" };
-  const { fallbackFor } = assess(first);
-  assert.equal(fallbackFor, "b");
-  const resumed = { ...first, fallbackFor, attempted: ["d", "c"],
-    reports: [round.reports[2]], unavailable: ["a", "c"] };
-  assert.deepEqual(assess(resumed).missing, ["a"]);
-  assert.deepEqual(assess(resumed).launch, []);
-  assert.deepEqual(assess({ ...resumed, unavailable: [] }).launch, ["a"]);
-  assert.throws(() => assess({ ...resumed, fallbackFor: undefined }));
-  assert.throws(() => assess({ ...resumed, fallbackFor: "x" }));
-});
-
-test("release an unlaunched fallback when its primary recovers", () => {
-  const first = { panel, unavailable: ["b"], fallback: "d", snapshot: "r3" };
-  const { fallbackFor } = assess(first);
-  const resumed = { ...first, fallbackFor, attempted: ["a", "c"],
-    reports: [round.reports[0], round.reports[2]], unavailable: ["d"] };
-  const recovered = assess(resumed);
-  assert.deepEqual(recovered.launch, ["b"]);
-  assert.equal(recovered.fallbackFor, undefined);
-  const started = assess({ ...resumed, attempted: ["a", "c", "d"] });
-  assert.deepEqual(started.launch, []);
-  assert.equal(started.fallbackFor, "b");
-  assert.deepEqual(started.missing, ["b"]);
-});
-
-test("reserve the recovered primary before assigning a new vacancy", () => {
-  const resumed = assess({ panel, fallback: "d", fallbackFor: "b", unavailable: ["a"],
-    attempted: ["c"], snapshot: "r3", reports: [round.reports[2]] });
-  assert.equal(resumed.fallbackFor, "a");
-  assert.deepEqual(resumed.launch, ["d", "b"]);
-  assert.deepEqual(resumed.missing, []);
+test("wait for unavailable judges and retry only missing scores", () => {
+  const input = { ...round, attempted: [gemini, opus], unavailable: [gpt],
+    reports: [round.reports[0], round.reports[2]] };
+  const result = assess(input);
+  assert.deepEqual(result.missing, [gpt]);
+  assert.deepEqual(result.launch, []);
+  assert.equal(result.minimum, undefined);
+  assert.equal(result.decision, "pending");
+  assert.deepEqual(assess({ ...input, unavailable: [] }).launch, [gpt]);
+  assert.deepEqual(assess({ ...input, unavailable: [], attempted: panel }).launch, []);
+  assert.deepEqual(assess({ ...retry, unavailable: panel }).missing, [gemini]);
 });
 
 test("reject reports without a corresponding attempt and invalid attempts", () => {
-  assert.throws(() => assess({ ...round, attempted: ["a", "c"] }));
-  assert.throws(() => assess({ ...round, attempted: [...panel, "a"] }));
+  assert.throws(() => assess({ ...round, attempted: [gemini, opus] }));
+  assert.throws(() => assess({ ...round, attempted: [...panel, gemini] }));
   assert.throws(() => assess({ ...round, attempted: [...panel, "x"] }));
-  const replacement = { ...round, attempted: ["a", "c"], fallback: "d", fallbackFor: "b",
-    reports: [round.reports[0], round.reports[2], { model: "d", snapshot: "r3", score: 9 }] };
-  assert.throws(() => assess(replacement));
 });
 
 test("keep verified reports when a judge goes offline after returning", () => {
-  const resumed = { ...round, fallback: "d", attempted: panel, unavailable: ["b"] };
+  const resumed = { ...round, unavailable: [gpt] };
   assert.deepEqual(assess(resumed).launch, []);
   assert.equal(assess(resumed).minimum, 7);
-});
-
-test("accept a complete replacement panel, reject missing reports", () => {
-  const request = { ...round, fallback: "d", unavailable: ["b"], attempted: ["a", "c"],
-    reports: [round.reports[0], round.reports[2]] };
-  assert.deepEqual(assess(request).launch, ["d"]);
-  assert.equal(assess(request).decision, "pending");
-  const valid = { ...request, fallbackFor: "b", attempted: ["a", "c", "d"],
-    reports: [...request.reports, { model: "d", snapshot: "r3", score: 8 }] };
-  assert.equal(assess(valid).decision, "pass");
-  assert.deepEqual(assess(valid).launch, []);
 });
 
 test("use the minimum and escalate on two consecutive non-improvements", () => {
@@ -230,21 +219,6 @@ test("reject misspelled fields before dispatching or scoring", () => {
   assert.throws(() => assess({ ...round, reports }), /scores/);
 });
 
-test("retain a failed attempt across recovery before or after reservation", () => {
-  const request = { ...round, fallback: "d", unavailable: ["b"],
-    reports: [round.reports[0], round.reports[2]] };
-  const outage = assess({ ...request, unavailable: ["b", "d"] });
-  assert.deepEqual(outage.missing, ["b"]);
-  assert.equal(outage.fallbackFor, undefined);
-  const recovered = assess(request);
-  assert.deepEqual(recovered.launch, ["d"]);
-  assert.equal(recovered.fallbackFor, "b");
-  assert.deepEqual(assess({ ...request, fallbackFor: "b" }), recovered);
-  const dispatched = assess({ ...request, fallbackFor: "b", attempted: [...panel, "d"] });
-  assert.deepEqual(dispatched.waiting, ["d"]);
-  assert.deepEqual(dispatched.launch, []);
-});
-
 test("never pass on scores alone, missing checks, or an incomplete batch", () => {
   const high = { ...round, target: 7 };
   for (const change of [{ checksPassed: false }, { blocked: true },
@@ -253,11 +227,16 @@ test("never pass on scores alone, missing checks, or an incomplete batch", () =>
   }
 });
 
+test("reject duplicate and malformed identities even with three seats", () => {
+  const input = { snapshot: "r1" };
+  assert.throws(() => assess({ ...input, panel: [gemini, gpt, gemini] }), /distinct reviewers/);
+  assert.throws(() => assess({ ...input, panel: [gemini, gpt, " "] }), /canonical model IDs/);
+});
+
 test("reject ambiguous, stale, unrequested and malformed evidence", () => {
   for (const change of [
-    { panel: ["a"] }, { panel: ["a", "a"] }, { panel: ["a", " "] },
     { target: 0 }, { target: 11 }, { history: [-1] }, { snapshot: "r4" }, { snapshot: "" },
-    { unavailable: ["b"], attempted: [] }, { reports: [...round.reports, round.reports[0]] },
+    { unavailable: [gpt], attempted: [] }, { reports: [...round.reports, round.reports[0]] },
     { reports: [{ ...round.reports[0], score: "9" }] },
     { reports: [{ ...round.reports[0], score: 12 }] },
     { reports: [{ ...round.reports[0], model: "d" }] },

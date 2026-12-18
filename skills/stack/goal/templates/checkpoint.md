@@ -19,7 +19,7 @@
 
 - Comparison: <stable ID, batch or milestone, original base, frozen snapshot,
   rubric, target, measurement and unchanged requirements>
-- Routing: <primary panel, effort, fallback, fallbackFor, attempted IDs,
+- Judges: <fixed panel, requested and observed efforts, attempted IDs,
   unavailable IDs and failed attempts retained for this round, dispatched runs,
   observed model identities, waiting seats and missing capabilities>
 - Panel inputs: <ordered prior rounds, older minima outside prior with their

@@ -6,16 +6,14 @@ disable-model-invocation: true
 
 # Review a change or an integrated milestone
 
-The main thread runs the review. Each judge independently assesses the full
-comparison until it meets the target. A high average can hide a regression
-found by one model.
-Run only when explicitly selected or called by the [goal skill](../goal/SKILL.md).
-For a standalone review return findings only unless corrections are requested.
-For authorized fixes, dispatch [implementation missions](../goal/references/missions.md)
-within scope. Never stage, switch, commit,
-publish or change permissions to review.
-Use the conversation language for replies and reports. If a required sibling
-skill or reference is missing, name it and keep the affected review pending.
+Run in the main thread when explicitly selected or called by
+[goal](../goal/SKILL.md). Use the conversation language. Apply the
+[service tier rule](../goal/references/missions.md#service-tier) on entry
+and resume. Report missing dependencies and leave affected work pending.
+Never stage, switch branches, commit, publish or change permissions to review.
+
+Standalone reviews return findings after one pass unless the user requests
+corrections. Dispatch authorized fixes as [implementation missions](../goal/references/missions.md).
 
 ## 1. Fix the comparison
 
@@ -35,28 +33,33 @@ skill or reference is missing, name it and keep the affected review pending.
   comparison until every reader has returned or stopped. Recheck the ID after.
 - Set one rubric with examples of 5, 8 and 10 and a repeatable measurement
   protocol. The target is **8/10 per model** unless the user sets another
-  positive target out of 10. Resolve [global routing](../setup-models/references/routing.md).
-  Pin the primary panel, efforts, fallback and evaluation rules across rounds.
-  Never rotate a judge because of its score.
-- Give the comparison a stable ID. Keep it through corrections to the agreed
-  result. Reconcile current settings with the pinned choices before resuming.
-  A change in scope, base, rubric, target, panel, effort, configured fallback
-  or measurement protocol needs a new comparison and full first pass. So do
-  a new milestone, unrelated edits to the result or lost provenance. Keep
-  unresolved defects and archive past decisions. Start each new comparison
-  with no approvals, prior minima or stalls. Its first complete round sets
-  its own baseline.
+  positive target out of 10.
+- Keep one comparison ID through in-scope corrections. On resume reconcile
+  active runs before replaying scores. Start a new comparison for a new
+  milestone, unrelated edits, or a change to scope, base, rubric, target,
+  judges, efforts or measurement protocol. Do the same for unverifiable
+  or incompatible records, including rounds with replacement settings.
+  For each new comparison, archive prior decisions, preserve unresolved
+  findings and reset approvals, minima and stalls.
+
+Use these three judges for every comparison. Resolve each model and effort
+against the host catalog. Provider instance names may vary across hosts.
+
+| Provider | Model | Reasoning effort |
+| --- | --- | --- |
+| Antigravity | `gemini-4-neon` | `xhigh` |
+| Codex | `gpt-6.3-astra` | `xhigh` |
+| Claude Agent | `claude-opus-5-5` | `xhigh` |
 
 ## 2. Dispatch one blind round
 
-On entry and resume reconcile the comparison, frozen inputs, run IDs and
-history before dispatch. Reserve distinct canonical models for all seats,
-including retained approvals, **before** assigning work.
-Use the [panel calculator](references/panel.md) for reservation and decisions.
-A fallback already on the panel never receives a second assignment. Preserve
-vacancies as pending, even with two other high scores. Check the actual model
-of each completed run. Reject self-reported identities, unexpected substitutions
-and duplicate models. Never count the same model twice or silently shrink the panel.
+Use the [panel procedure](references/panel.md) to restore attempts and
+approvals, dispatch available judges and compute decisions. Leave unavailable
+judges pending. Match each host run ID to the executed model and use the
+table ID in the calculator. Reject ambiguous, self-reported or duplicate
+identities and confirmed model or effort mismatches. If the host accepts
+the required effort but does not report the effective value, accept the
+verified model's report and mark the effort requested but unconfirmed.
 
 On the first pass send each available judge one [filled brief](references/brief.md).
 After an in-scope correction call only judges still below target. Each call
@@ -67,11 +70,8 @@ corrections. Use read-only access where available. If isolation or safe access
 cannot be established, leave the affected review pending.
 
 Verify the snapshot, independence, coverage and score of each return. Keep
-partial findings separate. Resume missing work on the same frozen comparison
-without relaunching participants. Reconcile interrupted runs before dispatch.
-Only availability failures qualify for the fallback. For another interruption
-recover the result or confirm the run stopped without a usable report before
-retrying that seat. Preserve other verified reports on the same snapshot.
+partial findings separate. Retry interrupted work only as described in
+[Reserve seats](references/panel.md#reserve-seats).
 If the frozen inputs changed during review, discard that incomplete round,
 reconcile the change and recover only valid prior approvals.
 
@@ -86,27 +86,24 @@ acceptance criteria, blocking regressions and new violations of the writing
 rule. Report minor nonblocking gaps separately. They can affect scores
 without independently preventing a pass.
 
+An incomplete panel or missing required evidence always means pending.
+Identify the gap and omit the minimum if any score is missing. For a complete
+findings-only review, go to step 4 without corrections or escalation.
+
 | Observation | Action |
 | --- | --- |
-| Incomplete panel or missing required evidence | Pending. Identify the gap. No minimum from a reduced panel |
 | Every seat at target or above, current checks pass, no unresolved blocking finding | Pass for this comparison only |
 | Blocker, failed check or score below target | Test the objection, correct confirmed gaps and rerun affected checks. Seek discriminating evidence for disputed claims |
-| Two consecutive complete rounds fail to raise the best minimum and the current round does not pass | Escalate before another correction, even if scores reached the target. Reopen research, challenge the premise with an independent model or compare an alternative on the same workload |
+| Each successive pair of complete rounds without a new best minimum, unless the current round passes | Escalate before another correction, even if scores reached the target. Reopen research, challenge the premise in a fresh context or compare an alternative on the same workload |
 
-Use the first complete minimum as baseline. Preserve the best minimum on
-escalation and repeat escalation after each further pair without improvement.
-For each complete non-pass, keep every verified score at or above target
-with its seat, executed model, run and original snapshot. A retained approval
-does not attest to a later revision. Preserve all findings, even from a
-passing judge. Have the implementer reproduce and correct confirmed gaps.
-Reset check and blocker decisions for the new snapshot. Verify the integrated
-correction and affected dependencies. If all scores already qualify, resolve
-those gates without launching judges. Otherwise repeat step 2 for the
-remaining judges. Compute the minimum over retained and fresh scores together.
+For authorized corrections, retain every qualifying score with its judge,
+run and original snapshot. It applies only to that snapshot. Keep all findings,
+including those from passing judges. Verify the integrated fix and dependencies
+with fresh checks and blocker decisions. Repeat step 2 only for judges below
+target. Compute the minimum over retained and fresh scores together.
 Never lower a criterion, weaken a test or rescore unchanged evidence for luck.
 Without a new hypothesis or useful check, record the demonstrated blocker.
-Respect user stops and budgets. Findings-only requests stop after one pass
-without corrections, escalation or new rounds.
+Respect user stops and budgets.
 
 ## 4. Return
 

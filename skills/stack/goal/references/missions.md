@@ -16,14 +16,17 @@ Serialize overlapping files, resources and unsettled contracts. Allocate
 each mission a share of the remaining budget within host and user limits.
 Reuse a child while its context helps unless a fresh judgment is required.
 
-## Dispatch T3 Code children
+## Service tier
 
-Check the host's delegation rules and discover the available child providers
-and options (`orchestrator_capabilities`). Follow
-[global selection](../../setup-models/references/routing.md) on every launch,
-retry and resumption. Use the standard tier unless the user explicitly
-requests acceleration. Use the designated fallback only for a mission whose
-selected model is unavailable and where substitution is permitted.
+Use the standard service tier for every launch, including judges and retries,
+unless the user explicitly requests Fast, Priority or equivalent acceleration
+for that work. Speed preferences, model or effort choices and
+host or skill defaults do not authorize acceleration. If the host forces
+unrequested acceleration, report the constraint and pause only affected work.
+Pass this entire rule and the authorized scope to every worker allowed
+to delegate, including on resume.
+
+## Dispatch T3 Code children
 
 Use T3 Code child delegation (`delegate_task`) only where permitted. Never
 create top-level threads or bypass a host restriction. If delegation is
@@ -36,17 +39,12 @@ in the assigned checkout. Send a self-contained [mission](../templates/mission.m
 with the necessary inputs and no secrets. Children receive no parent history.
 Use the specialist briefs for research and independent review.
 
-A worker may subdivide a mission only with explicit delegation authority
-from its parent and host support. Pass down a narrower objective, disjoint
-ownership, a finite completion test, a share of its own budget and an
-explicit further-delegation allowance. Whenever a worker can delegate,
-include the resolved models, efforts, fallback and the full
-[service tier rule](../../setup-models/references/routing.md#service-tier)
-in its mission. Refresh these on resume and pass them down at every level.
-Require one direct owner to reconcile child evidence and return it up the
-chain. If nested delegation is unavailable, the worker returns the proposed
-split and the main thread dispatches the independent parts. Research and
-review briefs that forbid delegation always remain leaves.
+Only workers with explicit authority and host support may delegate.
+Give each child a narrower result, disjoint ownership, a completion test,
+a share of the budget and its delegation limits.
+The worker reconciles its children's evidence. If it cannot delegate, it
+returns the proposed split to the main thread. Researchers and judges
+never delegate.
 
 ## Track the assignment
 

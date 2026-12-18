@@ -62,15 +62,8 @@ or identify those still running and their owned scopes. Never discard unknown ed
    including downstream integration. Keep valid proof and wait conditions.
 4. Reconcile T3 task, thread and run IDs with actual outcomes, including
    descendants and partial writes. Keep uncertain ownership and attempts
-   reserved. Reconcile current routing with the
-   [review agreement](../../review/SKILL.md#1-fix-the-comparison).
-   Restore the [panel inputs](../../review/references/panel.md)
-   for each comparison. Replay completed rounds once, keeping original
-   approvals apart from current reports. Identify outstanding work on an
-   unchanged snapshot. After an in-scope correction only below-target judges
-   need a new review. A different comparison starts with no approvals,
-   minima or stalls. Restore older minima only for their original comparison.
-   Never infer approval from a minimum or a summary.
+   reserved. For each review, [check the comparison](../../review/SKILL.md#1-fix-the-comparison)
+   before [restoring panel inputs](../../review/references/panel.md).
 5. Restore failed hypotheses, best verified result and remaining budget.
    Recompute the SHA-256 of every local software input, including each
    main artifact and its external files. Compare with the research dossier.
