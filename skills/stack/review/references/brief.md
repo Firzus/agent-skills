@@ -6,9 +6,9 @@ Send the same completed request to each reviewer, in a fresh context.
 Assess the entire comparison independently. No edits, publishing, commands
 with side effects, nested agents or consultation of other reviewers.
 Snapshot: <ID, base, current artifact and local files, access instructions>
-Agreement: <goal, milestone or batch, acceptance criteria, exclusions>
+Agreement: <goal, milestone or standalone change, acceptance criteria, exclusions>
 Sources: <rules, contracts, relevant callers, tests and measurements>
-Code: <for code comparisons, insert the full Writing code rule from the goal skill>
+Code: <for code comparisons, insert the full writing rule from the review skill>
 Protocol: <workload, tolerances, examples of 5, 8 and 10 for this change>
 
 Examine every axis.
@@ -27,7 +27,8 @@ limited gaps. At 10, relevant edge cases and failure paths are also covered.
 Keep optional preferences and unrelated existing problems out of the score.
 
 For each axis return coverage and findings or none found. Include location,
-trigger, evidence, impact, whether blocking and a bounded remedy. Distinguish
-checks observed from those you ran. If the comparison is stale, inaccessible
+trigger, evidence, impact, severity (blocker, minor defect or suggestion) and
+a bounded remedy. Distinguish checks observed from those you ran.
+If the comparison is stale, inaccessible
 or incomplete, return incomplete with what is missing and no score.
 ```

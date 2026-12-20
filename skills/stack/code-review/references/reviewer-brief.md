@@ -15,11 +15,13 @@ post comments, or run commands with lasting effects. Do not start the applicatio
 or send it requests: a running app writes to the project's real data; propose
 such checks instead. Report it if the files no longer match the comparison.
 
-Requirements: cite the requirement each finding breaks.
-Standards: cite the documented rule; an undocumented preference is an optional
-suggestion with its concrete impact, never a defect.
-Correctness: give the triggering conditions and the affected callers or data;
-separate regressions from problems that already existed.
+Requirements: check for missing, partial, incorrect or out-of-scope behavior
+against accepted decisions and requirements. Cite the broken requirement.
+Standards: cite the project instruction or documented convention and its impact.
+Treat undocumented preferences as optional suggestions.
+Correctness: check callers, tests and contracts for bugs, failure handling,
+security and privacy risks. Give triggers and affected callers or data.
+Distinguish regressions from pre-existing defects.
 
 For each finding: location, rule or failure scenario, impact, evidence, priority,
 whether it blocks, and a bounded fix. Separate hypotheses that need a check from

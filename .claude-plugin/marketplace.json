@@ -9,11 +9,11 @@
     {
       "name": "stack",
       "source": "./",
-      "description": "Use the goal skill to research and plan a goal, delegate implementation to T3 Code child threads and verify each milestone with independent reviewers.",
+      "description": "Use the build skill to research and plan a goal, implement it in the main thread by default and verify each milestone with independent reviewers.",
       "skills": [
+        "./skills/stack/build",
         "./skills/stack/code-review",
         "./skills/stack/debug",
-        "./skills/stack/goal",
         "./skills/stack/interview",
         "./skills/stack/prototype",
         "./skills/stack/research",

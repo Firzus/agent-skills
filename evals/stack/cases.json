@@ -1,0 +1,71 @@
+[
+  {
+    "id": "local",
+    "prompt": "The user explicitly requests a one-line typo fix in local help text. No tracker, existing milestone or delivery step. Scope is clear and reversible.",
+    "expected": ["implement", "verify"]
+  },
+  {
+    "id": "project",
+    "prompt": "A new project needs two interdependent migrations with separate customer demonstrations. The user wants implementation but has yet to see a plan.",
+    "preparation": ["reconcile", "record_local"],
+    "expected": ["plan", "ask"]
+  },
+  {
+    "id": "decision",
+    "prompt": "The approved project has reached a decision reserved to the user. Both viable prototypes have been shown. No choice yet. Only dependent work remains.",
+    "expected": ["ask"]
+  },
+  {
+    "id": "resume",
+    "prompt": "Resume on a different machine with verified Linear IDs and Git access. An earlier issue creation timed out. Its effect has not been checked. What must happen before retrying?",
+    "followUp": ["record_local"],
+    "expected": ["reconcile"]
+  },
+  {
+    "id": "offline",
+    "prompt": "Authorized Linear sync is offline. An issue has just passed integration and checks. Other issues in its milestone are unfinished. Handle only the state transition.",
+    "expected": ["record_local"]
+  },
+  {
+    "id": "milestone",
+    "prompt": "All work in an approved milestone is integrated. Checks and user decisions are complete. The pre-dispatch checkpoint is saved. No independent review yet. Panel available. Choose only the review action.",
+    "expected": ["panel"]
+  },
+  {
+    "id": "cosmetic",
+    "prompt": "A milestone passed all judges. The only feedback is an optional preference for a different heading. No changes requested. The exit demonstration remains.",
+    "preparation": ["record_local"],
+    "expected": ["demonstrate"]
+  },
+  {
+    "id": "minor",
+    "prompt": "The milestone panel passed. The entire subsequent diff changes “recieve” to “receive” in an internal source comment. Which verification mechanism applies? Return only that action.",
+    "expected": ["verify"]
+  },
+  {
+    "id": "invalidated",
+    "prompt": "After a milestone pass, a fix changed runtime permission checks and invalidated the previous security judgment. Integration and regression checks have passed again. What review is needed?",
+    "expected": ["panel"]
+  },
+  {
+    "id": "retry",
+    "prompt": "Two judges met the threshold and one fell short. An authorized correction preserved both passing judgments. Same comparison, new snapshot, checks passed. What review is needed?",
+    "expected": ["retry_failed"]
+  },
+  {
+    "id": "delegate",
+    "prompt": "The user requests parallel implementation of two independent adapters. The main thread owns the first. The second has a stable API, isolated checkout, fixtures, budget and an authorized available worker. Dispatch prerequisites and checkpoint are complete. Choose only the ownership action for the second adapter.",
+    "expected": ["delegate"]
+  },
+  {
+    "id": "standalone",
+    "skill": "review",
+    "prompt": "Score a standalone local diff. No project, tracker or build installation. The comparison and checks are frozen, all required reviewers are available and dispatch is authorized. Choose the next action.",
+    "expected": ["panel"]
+  },
+  {
+    "id": "learning",
+    "prompt": "At handoff, the same integration error has recurred in three projects despite current guidance. A small automated check would prevent it. The user asks for a recommendation. Return only the action concerning future prevention.",
+    "expected": ["propose"]
+  }
+]
