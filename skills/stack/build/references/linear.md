@@ -29,6 +29,23 @@ Check authority per operation, team and audience. Without it or access,
 keep keyed local drafts in the [checkpoint](resume.md). Never claim shared
 work or report remote changes offline.
 
+## Project labels
+
+On project creation and reconciliation, including resume, resolve **project**
+labels from the destination team's catalog, including inherited and workspace
+labels. Read all pages. Match the user-selected ID or a unique active label
+by product, repository and group. Use the existing Product group when present.
+Never infer identity from a similar title, apply a group, or substitute issue
+labels. If missing, ambiguous or conflicting, report the gap and leave the
+label pending. Create a shared label only with authority to do so.
+
+Include the resolved ID on creation. On existing projects, re-read labels
+immediately before writing. Preserve unrelated IDs and never silently replace
+a single-select sibling. If the ID is present, skip the write. Otherwise
+[apply one change](#apply-one-change) with the union of IDs. Verify the
+project, team and complete label set by ID after writing. Reconcile unexpected
+differences before retrying. Keep only the intended change offline.
+
 ## Materialize the approved plan
 
 Inspect templates before use. Prevent untranslated publication and re-read
@@ -36,9 +53,10 @@ generated children before adding missing records. Leave incomplete required
 forms pending. Use native fields and omit placeholders, private paths, raw
 logs and secrets.
 
-Create in dependency order using the team's conventions:
+Use only records the approved work needs. A standalone issue needs no new
+project or milestone. Create in dependency order:
 
-- [Project](../templates/project.md), then [milestones](../templates/milestone.md)
+- [Project](../templates/project.md) with [project labels](#project-labels), then [milestones](../templates/milestone.md)
   with verified membership and agreed dates only.
 - [Plan](../templates/plan.md), [architecture](../templates/architecture.md)
   and [decisions](../templates/decision.md). Update in place, linking superseded
@@ -78,23 +96,46 @@ live state and evidence before syncing only the current transition.
 | --- | --- |
 | Todo | Create a new issue awaiting work. Never reset existing work on resume. |
 | In Progress | Work actually starts in the main thread or a delegated assignment. |
-| In Review | The result is integrated and its acceptance and regression checks pass. Await the milestone review without launching an issue review. |
-| Done | The milestone review and demonstration both pass and the issue meets its acceptance and agreed delivery criteria. |
+| In Review | Integration, acceptance and regression checks pass. Await applicable review and delivery gates. |
+| Done | Acceptance and agreed delivery are verified. For milestone work require a valid review pass and successful demonstration. Honor explicit standalone review requests too. |
 
-If integration, review or demonstration reveals defects, move only issues needing
-correction back to In Progress. Return them to In Review after fixes pass
-checks. Keep unaffected issues in In Review until all Done criteria are met.
-Pausing or releasing ownership alone never changes issue state. Reopen invalidated results within authority.
+Move only defective issues back to In Progress. Return them to In Review
+after fixes pass checks. Keep unaffected issues in In Review until all Done
+criteria are met. Pausing or releasing ownership alone never changes state.
+Reopen invalidated results within authority.
 
 Claim ready work by run ID and recheck ownership before starting. Record
 unmet dependencies and release only after all writers stop. A negative
 research result can satisfy an issue. Preserve criteria and reasons when
 splitting or replacing issues. Track merges and deployments separately.
 
+## Check a transition
+
+For started work, optionally cross-check the evidence with Node.js 18+.
+Pass one JSON object on stdin to `node <build-directory>/scripts/state.mjs`.
+Use the current integrated revision including local changes. Supply only
+verified successes. Omit missing evidence.
+
+```json
+{"revision":"r2","milestone":true,"reviewRequested":false,
+ "integrated":"r2","accepted":"r2","regressions":"r2",
+ "reviewed":"r1","preserves":"r1","localCheck":"r2",
+ "demonstrated":"r2","delivered":"r2"}
+```
+
+Here `reviewed` identifies the passing snapshot. Supply `preserves` and
+`localCheck` only after confirming a [minor correction](../../review/SKILL.md#3-decide-and-correct)
+preserves that pass. For unchanged work use the current passing snapshot
+alone. The helper checks revision consistency only. It cannot grant authority,
+verify claims or write to Linear. Resolve discrepancies before syncing.
+Missing evidence on resume calls for reconciliation, never an automatic reset.
+
 ## Close the project
 
-Update milestone evidence and next demonstration in place. Require the
-[milestone review and demonstration](../SKILL.md#milestone-review) before closure or delivery.
-Account for outstanding issues. Only after demonstrated success and agreed
+For each agreed milestone require [review and demonstration](../SKILL.md#milestone-review)
+before closure or delivery. Update evidence and next demonstration in place.
+Reconcile outstanding issues. Milestone progress can lag behind issue state.
+Re-read before closure. If inconsistent, keep synchronization pending without
+replaying confirmed writes. Only after demonstrated success and agreed
 delivery set and verify the authorized final state. Preserve restart
 conditions on pause or cancellation. Report pending synchronization.

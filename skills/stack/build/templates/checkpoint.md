@@ -27,6 +27,8 @@
   checksPassed and blocked or unknown>
 - Approvals: <seat, executed model, run, source snapshot and score for each
   retained or fresh report, pending judges and next launch>
+- Local verification: <scored snapshot, current revision, cumulative diff,
+  reason the verdict still applies and repeated checks>
 - History: <complete minima, best, consecutive stalls and escalations by
   comparison ID, unresolved findings, invalidated evidence and affected issues>
 - Experiments: <failed hypotheses, strongest result, next discriminating check>

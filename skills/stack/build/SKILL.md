@@ -4,12 +4,22 @@ description: Use only when the user explicitly selects the build skill to frame,
 disable-model-invocation: true
 ---
 
-# Build an approved plan
+# Build a verified outcome
 
-Work in the main thread by default. Delegate only separable work. Keep
-decisions, integration, records and user communication in the main thread. Reply
-in the conversation language. Use [English for
-Linear](references/linear.md#writing-for-linear) even offline.
+Own the outcome, evidence and delivery in the main thread. Choose the simplest
+method that meets the user's criteria. Work locally by default. Keep decisions,
+integration and communication here. Reply in the conversation language.
+
+- For one clear, low-risk, reversible local change explicitly requested, implement and
+  verify directly. Skip formal plans, trackers, delegation, checkpoints and
+  reviews unless requested or already required by the project.
+- For coupled changes, significant risk or open product choices, agree on
+  outcomes first. Split work only for distinct dependencies, ownership or
+  independently demonstrable milestones. Use milestones for complex projects.
+  Keep durable records for projects,
+  handoffs and work spanning sessions. Never bypass an existing milestone.
+- If scope or risk grows, stop the affected work and agree on the change.
+  Planning and research requests alone never authorize implementation.
 
 ## Writing code
 
@@ -25,8 +35,9 @@ and missions, including on resume, and verify it before integration.
 
 Read linked skills directly when needed. Report missing or unreadable
 dependencies and pause only the work that requires them.
-Create or recover the [record](references/resume.md). Follow [ownership and
-service tier](references/missions.md) before launches. Use
+For durable work create or recover the [record](references/resume.md) first.
+Use [ownership and service tier](references/missions.md) before launches.
+Choose capabilities by the evidence needed. Use
 [research](../research/SKILL.md) for substantial comparisons. For shipped
 software use [reverse-engineer](../reverse-engineer/SKILL.md) research
 restrictions, private [dossier](../research/SKILL.md#2-open-the-dossier) and
@@ -36,43 +47,47 @@ briefs](../research/references/briefs.md).
 ## 2. Plan approval
 
 Respect narrower requests. Stop at the checked answer for research only or the
-summary for planning only. Use [experiments](references/framing.md) and
-[interview](../interview/SKILL.md#rounds). Confirm the [plan](templates/plan.md)
-in [one summary](references/framing.md#plan-agreement). Require explicit
-approval of the plan revision before implementation. A prototype alone is
-insufficient. Reuse unchanged approvals. Obtain separate authorization for
-external writes, purchases, destructive actions, credentials, commits, pushes,
-PRs, merges and deployments.
+summary for planning only. Use [experiments](references/framing.md) for
+uncertain behavior and [interview](../interview/SKILL.md#rounds) for choices
+only the user can make. Where a plan is needed, obtain explicit approval of
+[one summary](references/framing.md#plan-agreement) before implementation.
+Use the [plan template](templates/plan.md) for complex projects. Reuse unchanged
+approvals. A prototype alone is insufficient. In every mode obtain separate
+authorization for external writes, purchases, destructive actions, credentials,
+commits, pushes, PRs, merges and deployments.
 
 ## 3. Execution
 
-Follow [Linear](references/linear.md) even offline. Automatically update
-[issue states](references/linear.md#track-execution) as work progresses,
-including on resume and after milestone review. Preserve each
-[milestone baseline](references/resume.md#record-transitions) before edits.
-Apply [execution rules](references/missions.md). Resolve [subjective choices](references/framing.md#compare-alternatives)
-when differences become observable. Check acceptance and regressions per
-[issue](templates/issue.md). Record integrated [results](templates/result.md)
-and [checkpoint](templates/checkpoint.md) at material transitions. Change
-hypothesis after two consecutive stalls. Within reviews use only their counter.
+For tracked work, follow [Linear](references/linear.md), including
+[project labels](references/linear.md#project-labels) and offline
+[English drafts](references/linear.md#writing-for-linear). Automatically update
+[issue states](references/linear.md#track-execution) on transitions and resume.
+Preserve each [milestone baseline](references/resume.md#record-transitions)
+before edits. Apply [execution rules](references/missions.md). Resolve
+[subjective choices](references/framing.md#compare-alternatives) when visible.
+Verify acceptance and regressions for every result. Record [evidence](templates/result.md)
+where work is tracked. Change hypothesis after two consecutive stalls.
+Within reviews use only their counter.
 
 ### Milestone review
 
 Only after integration, checks and human decisions read and follow
 [review](../review/SKILL.md) directly against the original milestone baseline.
 If unavailable, report the gap and keep the verdict pending. Never
-review per issue or batch. Correct and recheck failures within the same
-comparison. Reuse unchanged passes.
+launch scored reviews per issue or batch. For corrections, including after
+a pass, apply the [review decision](../review/SKILL.md#3-decide-and-correct).
 
-Require a pass, then demonstrate the milestone’s [exit scenario](templates/milestone.md#demonstration)
-on the verified revision. Show and record the evidence before closing,
-delivering or starting dependent work. Keep the milestone open if proof is
-missing. Reopen affected work on failure. Changes after a pass require a new
-comparison.
+After a valid pass demonstrate the [exit scenario](templates/milestone.md#demonstration)
+on the current verified revision. Show and record proof before closing,
+delivering or starting dependent work. Missing proof keeps the milestone open.
+On failure reopen affected work and repeat invalidated checks and demonstration.
 
 ## 4. Finish or hand off
 
-Demonstrate approved criteria together, verify delivery and
-[closure](references/linear.md#close-the-project). Continue independent
+Show the result against the agreed criteria. Verify delivery and any
+[project closure](references/linear.md#close-the-project). Continue independent
 authorized work until done, blocked, stopped or out of budget. Report gaps,
-pending publication and resume location with next action. No scheduled restart.
+pending publication and, for unfinished work, the next action and resume point.
+If a recurring failure warrants a change, propose the smallest fix and a regression
+scenario. Prefer removing a rule or automating a check. Never edit skills or
+policy as a side effect of delivery. No scheduled restart.

@@ -61,7 +61,9 @@ confirmed blockers in scope. Omit unknown values. Keep other fields such as
 run IDs in the checkpoint. The calculator rejects unrecognized keys.
 Reconcile any nonzero exit before proceeding.
 
-For an authorized correction append the complete failed round's input once
+Never append a passed round to `prior`. Track local verification after a pass
+separately under the [decision rules](../SKILL.md#3-decide-and-correct).
+For an authorized correction within the comparison append the complete failed round once
 to `prior`, oldest first. Exclude the top-level `prior`, `history` and
 `historyComparison` from that entry.
 Keep the comparison, panel and target fixed. Start the new snapshot

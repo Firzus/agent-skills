@@ -31,6 +31,8 @@ Verify prerequisites in the assigned checkout. Send a self-contained
 [mission](../templates/mission.md) without secrets or use the specialist
 research or review brief.
 
+Answer child questions and approve actions only within existing authority.
+Escalate missing decisions or permissions to the user.
 Record `taskId`, thread and run IDs. Follow the host's `next`. If asked to
 yield, [checkpoint](resume.md#record-transitions) and end the turn. Otherwise
 continue independent work. Never poll `task_status` before notification.

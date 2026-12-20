@@ -6,25 +6,31 @@ disable-model-invocation: true
 
 # Score a frozen comparison
 
-Run in the main thread on request or at [milestone
-end](../build/SKILL.md#milestone-review). Reply in the conversation language.
-Before dispatch, report missing or unreadable dependencies, including build,
-and keep affected work pending. Apply [service tier](../build/references/missions.md#service-tier) on entry and
-resume. No staging, branch changes, commits, publication or permission changes.
-Standalone reviews stop after one pass unless fixes requested.
+Run in the main thread on request or at [milestone end](../build/SKILL.md#milestone-review).
+Reply in the conversation language. Use standard service for all launches and
+retries unless the user explicitly authorizes acceleration. Pause affected work
+if unavailable. Report missing dependencies and keep affected work pending. No staging, branch changes, commits,
+publication or permission changes. Standalone reviews stop after one pass unless
+fixes requested. They need no project, tracker or build installation.
 
 ## 1. Fix the comparison
 
 Freeze scope, exclusions, base, full diff including untracked files, tests,
 callers and evidence. Cover integrated milestones from original baseline.
-Include the [writing rule](../build/SKILL.md#writing-code) verbatim in each code
-brief. Apply it on entry, resume and fixes. Fix protocol, rubric examples at
-5/8/10 and target 8/10 per judge unless user specifies another positive target
-out of 10.
+For code, apply this rule on entry, resume and fixes and include it verbatim
+in each brief.
+
+> Write code, identifiers, comments, docstrings, test names, branches,
+> commits and pull request titles and descriptions in English. Never ask
+> for or infer another language. Preserve required identifiers, localized
+> product text and literal test data. Pass this rule to coding agents.
+
+Fix protocol, rubric examples at 5/8/10 and target 8/10 per judge unless the
+user specifies another positive target out of 10.
 
 Keep the comparison ID through corrections. Assign a new ID and reset
-approvals, minima and stalls for
-changed scope, baseline, rubric, panel, effort, protocol, target, milestone,
+approvals, minima and stalls for changed scope, baseline, rubric, panel,
+effort, protocol, target, milestone,
 unrelated edits or unverifiable history. Archive decisions and retain unresolved
 findings.
 
@@ -57,14 +63,25 @@ judge at target, checks passing and no confirmed blockers including unmet
 criteria, regressions or new writing violations. Never weaken tests, edit scores
 or rescore unchanged evidence for luck.
 
-Apply authorized [fixes](../build/references/missions.md) locally by default.
-Set `blocked` for unresolved confirmed blockers in scope. Recheck integration
-and blockers. Keep all findings and passing scores with original runs and
-snapshots. Re-run only judges below target. Use the combined minimum. Unless
-passing, after each pair of complete rounds without a better minimum, challenge
-premises before retry. Stop at budget, user stop or no useful test.
+Separate blockers, evidenced minor defects and suggestions. Suggestions alone
+never trigger edits or retries. Fix only within authority, locally by default.
+Set `blocked` for unresolved confirmed blockers. Recheck integration and blockers.
+For failed rounds within the same comparison retain passing reports and rerun
+only judges below target. Use the combined minimum. After each pair of complete
+rounds without improvement challenge premises. Stop on pass, budget, user stop
+or no useful test.
+
+After a pass, compare the **cumulative diff** from the scored snapshot.
+Reuse the verdict for unchanged inputs. For a bounded minor fix that preserves
+behavior, contracts, permissions, criteria and all review evidence, verify the
+diff locally and rerun affected checks. Record the original pass, new revision,
+rationale and checks separately. Never attribute old scores to new work.
+Missing or failing checks block delivery. If the change invalidates a judgment,
+affects behavior or risk after a pass, or its impact is uncertain, start a new
+comparison with the original base and fresh judges. For failed rounds, reset
+only when the fix invalidates a retained judgment or changes the comparison.
 
 Return verdict, scope, snapshot, checks, findings, remedies, fixes, retained and
 fresh scores with provenance, minimum versus target, gaps, next action and
-[resume state](../build/templates/checkpoint.md). Changes after passing require
-a new comparison.
+resume state (comparison ID, inputs, attempts, runs and unresolved work).
+For build, use its [checkpoint](../build/templates/checkpoint.md).

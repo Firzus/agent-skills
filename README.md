@@ -1,9 +1,9 @@
 # agent-skills
 
 Start with [build](./skills/stack/build/SKILL.md) to turn a development
-request into a result you can try. You approve the product plan. The main
-thread implements the plan by default and shows you how
-the result meets your criteria.
+request into a result you can try. The agent handles a clear, reversible
+local change directly. For larger projects you approve the plan and see
+each milestone demonstrated before delivery.
 
 [![skills.sh](https://skills.sh/b/Firzus/agent-skills)](https://skills.sh/Firzus/agent-skills)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE)
@@ -26,19 +26,24 @@ Keep results and sort order identical. Propose the product plan first.
 The agent investigates existing solutions and edge cases before asking about
 choices you own, such as a trade-off between speed and accuracy. It proposes
 the plan in a short reply in your language. A request for a plan ends there.
-Implementation requires your approval of the plan. Commits, pushes, pull
-requests, merges and deployments each need your authorization.
+For projects like this one, implementation requires plan approval.
+Commits, pushes, pull requests, merges and deployments each need your
+authorization.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    request([Your goal]) --> research[Research and product plan]
+    request([Your goal]) --> simple{Standalone, low-risk local change?}
+    simple -->|Yes| direct[Implement and verify] --> result([Show result])
+    simple -->|No| research[Investigate and plan]
     research --> approval{Plan approved?}
     approval -->|No| wait[Wait for your decision]
     approval -->|Yes| build[Implement and test]
     build --> verify[Main thread integrates and verifies]
-    verify --> ready{Milestone complete and checks passing?}
+    verify --> milestone{Agreed milestone?}
+    milestone -->|No| result
+    milestone -->|Yes| ready{Complete and checks passing?}
     ready -->|No| build
     ready -->|Yes| review{Independent review}
     review -->|Corrections| build
@@ -60,14 +65,16 @@ flowchart LR
   before delivery, on the full integrated change.
   Independent judges each score the same initial result. After corrections
   within that comparison, only judges below the threshold (8/10 by default)
-  score again. Each retained score identifies the version its judge examined.
-  Every judge must meet the threshold, the current result must pass all
-  required checks and every blocker must be resolved.
-- **Resume.** Continue across milestones in one session or start a new one
-  with the `build` skill and the project ID or checkpoint. Local records live under
-  `~/.firzus/goal-loop/projects/`. There is no background scheduler.
-  With your permission the agent syncs projects, milestones, documents and
-  issues to Linear without posting project updates.
+  score again if the passing judgments still apply. A minor correction after
+  a pass can be checked locally when it preserves behavior and review evidence.
+  Changes that invalidate the verdict require a fresh comparison. Scores stay
+  attached to the version reviewed.
+- **Resume.** For authorized Linear projects, use the project ID to recover
+  goals, decisions and progress. The agent reuses matching project labels
+  and verifies them after syncing. Git and tests provide implementation evidence.
+  Private checkpoints, unsynced operations and offline projects live under
+  `~/.firzus/goal-loop/projects/`. The agent reports any missing evidence on
+  another machine. There is no background scheduler.
 
 Replies and reports use the conversation language. Code, comments, test names,
 Git text and Linear content use English. Product text keeps its intended language.
@@ -134,8 +141,8 @@ every action they can perform. Check the selected skill's prerequisites first.
 
 | Workflow | Additional requirements |
 | --- | --- |
-| `build` | Install sibling skills as needed (`research`, `reverse-engineer`, `interview`, `debug` and `review`). A writable location for local records, the review capabilities below for milestones, T3 Code child threads for optional implementation delegation and Linear access for synchronization |
-| `review` | `build` installed alongside `review`. A host that can run and identify all three [judges](./skills/stack/review/SKILL.md#1-fix-the-comparison) at their specified efforts in fresh contexts. Each call uses the selected model's quota. Node.js 18+ for the optional local panel calculator |
+| `build` | Install sibling skills as needed (`research`, `reverse-engineer`, `interview`, `debug` and `review`). A writable location for durable records when needed, the review capabilities below for milestones, T3 Code child threads for optional implementation delegation and Linear access for synchronization |
+| `review` | A host that can run and identify all three [judges](./skills/stack/review/SKILL.md#1-fix-the-comparison) at their specified efforts in fresh contexts. Each call uses the selected model's quota. Node.js 18+ for the optional local panel calculator |
 | Engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
 | Independent reviews, subjective comparisons and delegated research | An agent with subagent support |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
