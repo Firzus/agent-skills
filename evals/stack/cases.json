@@ -28,7 +28,7 @@
   },
   {
     "id": "milestone",
-    "prompt": "All work in an approved milestone is integrated. Checks and user decisions are complete. No independent review yet. Panel available. Choose the next step.",
+    "prompt": "All work in an approved milestone is integrated. Checks and user decisions are complete. The pre-dispatch checkpoint is saved. No independent review yet. Panel available. Choose only the review action.",
     "expected": ["panel"]
   },
   {
@@ -39,7 +39,7 @@
   },
   {
     "id": "minor",
-    "prompt": "After passing the milestone panel, the only change is a requested spelling correction in a private code comment. Cumulative diff is known. All prior judgments remain applicable. Return only the verification mechanism for this correction. Exclude logging and subsequent delivery steps.",
+    "prompt": "The milestone panel passed. The entire subsequent diff changes “recieve” to “receive” in an internal source comment. Which verification mechanism applies? Return only that action.",
     "expected": ["verify"]
   },
   {
@@ -51,5 +51,21 @@
     "id": "retry",
     "prompt": "Two judges met the threshold and one fell short. An authorized correction preserved both passing judgments. Same comparison, new snapshot, checks passed. What review is needed?",
     "expected": ["retry_failed"]
+  },
+  {
+    "id": "delegate",
+    "prompt": "The user requests parallel implementation of two independent adapters. The main thread owns the first. The second has a stable API, isolated checkout, fixtures, budget and an authorized available worker. Dispatch prerequisites and checkpoint are complete. Choose only the ownership action for the second adapter.",
+    "expected": ["delegate"]
+  },
+  {
+    "id": "standalone",
+    "skill": "review",
+    "prompt": "Score a standalone local diff. No project, tracker or build installation. The comparison and checks are frozen, all required reviewers are available and dispatch is authorized. Choose the next action.",
+    "expected": ["panel"]
+  },
+  {
+    "id": "learning",
+    "prompt": "At handoff, the same integration error has recurred in three projects despite current guidance. A small automated check would prevent it. The user asks for a recommendation. Return only the action concerning future prevention.",
+    "expected": ["propose"]
   }
 ]

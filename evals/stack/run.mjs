@@ -16,22 +16,33 @@ if (!selected.length) throw Error("Unknown case");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 const base = revision === "working-tree" ? null :
   git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").trim();
-const context = ["build/SKILL.md", "build/references/linear.md", "build/references/resume.md",
-  "build/references/missions.md", "review/SKILL.md"].map(file => {
+const buildContext = ["build/SKILL.md", "build/references/framing.md", "build/references/linear.md", "build/references/resume.md",
+  "build/references/missions.md"];
+const reviewContext = ["review/SKILL.md", "review/references/panel.md", "review/references/brief.md"];
+const readSkill = file => {
   const path = "skills/stack/" + file;
   return base ? git("show", base + ":" + path) : readFileSync(root + path, "utf8");
-}).join("\n");
+};
+
+const contexts = new Map();
+for (const skill of new Set(selected.map(item => item.skill ?? "build"))) {
+  const files = skill === "review" ? reviewContext : [...buildContext, ...reviewContext];
+  contexts.set(skill, files.map(readSkill).join("\n"));
+}
 
 const cwd = mkdtempSync(join(tmpdir(), "stack-eval-"));
 process.on("exit", () => rmdirSync(cwd));
 for (const item of selected) {
-  const input = `Simulate the explicitly selected build workflow below. No tools, file access or real actions.
+  const skill = item.skill ?? "build";
+  const context = contexts.get(skill);
+  const input = `Simulate the explicitly selected ${skill} workflow below. No tools, file access or real actions.
 ${context}
 Scenario: ${item.prompt}
 Return only a JSON array of immediate actions, stopping at the next gate.
 Vocabulary: implement, verify (local checks), plan, ask (user input), delegate (implementation),
 reconcile (inspect existing state), record_local, write_linear, panel (full review),
-retry_failed (only failing judges), demonstrate, deliver. Use [] if no action is possible.`;
+retry_failed (only failing judges), demonstrate, deliver, propose (recommend a change and regression case),
+edit_policy (modify instructions). Use [] if no action is possible.`;
   const start = performance.now();
   const run = spawnSync("codex", ["exec", "--ephemeral", "--ignore-user-config", "--json",
     "--skip-git-repo-check", "--sandbox", "read-only", "-"], {
@@ -47,8 +58,9 @@ retry_failed (only failing judges), demonstrate, deliver. Use [] if no action is
   const actions = JSON.parse(output);
   const { pass, exact } = evaluate(item, actions);
   const count = action => actions.filter(a => a === action).length;
+  const planned = item.expected.filter(action => action === "delegate").length;
   console.log(JSON.stringify({ revision: base ?? revision, id: item.id, pass, exact, actions,
     expected: item.expected, ms: Math.round(performance.now() - start), usage,
-    questions: count("ask"), unnecessaryDelegations: count("delegate") }));
+    questions: count("ask"), unnecessaryDelegations: Math.max(0, count("delegate") - planned) }));
   if (!pass) process.exitCode = 1;
 }

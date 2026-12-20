@@ -9,7 +9,9 @@ delivery gates and never dispatches judges. Keep all IDs and responses outside G
    active project label with [build](../../skills/stack/build/references/linear.md#project-labels).
    Stop if missing or ambiguous. Never create shared labels without authority.
 2. Check for the run key including archived projects. Create one dedicated
-   test project with the key in its description, the label and one milestone.
+   test project in In Progress with the label and one open milestone. Put the
+   run key (letters, digits, hyphens and underscores) on its own line in the
+   description. Select status, completedAt and milestone status on every read.
    Re-read it by ID. Require the expected team, label and milestone. Never
    adopt an unrelated project. Record the project ID before continuing.
 3. Create one test issue in Todo under that milestone. Re-read all project

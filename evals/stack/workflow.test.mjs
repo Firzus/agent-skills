@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { issueState } from "../../skills/stack/build/scripts/state.mjs";
@@ -20,6 +21,23 @@ test("completed milestone requires current evidence for every gate", () => {
 test("only affected work returns to implementation", () => {
   assert.equal(issueState({ ...complete, regressions: "r1" }), "In Progress");
   assert.equal(issueState({ ...complete, reviewed: undefined }), "In Review");
+});
+
+test("unrelated integrations do not reopen verified work or authorize delivery", () => {
+  const prior = { ...complete, integrated: "r1", accepted: "r1", regressions: "r1" };
+  assert.equal(issueState(prior), "In Review");
+  assert.equal(issueState({ ...prior, needsCorrection: true }), "In Progress");
+  assert.equal(issueState({ ...complete, needsCorrection: true }), "In Progress");
+  assert.throws(() => issueState({ ...prior, needsCorrection: "false" }));
+  assert.equal(issueState({ ...prior, currentState: "In Review", regressions: undefined }), "In Review");
+  assert.equal(issueState({ ...prior, currentState: "In Review", integrated: "r2" }), "In Review");
+  assert.equal(issueState({ ...prior, currentState: "In Progress" }), "In Progress");
+  assert.throws(() => issueState({ ...prior, currentState: "unexpected" }));
+});
+
+test("state helper can be imported with a non-file argument", () => {
+  const url = new URL("../../skills/stack/build/scripts/state.mjs", import.meta.url);
+  execFileSync(process.execPath, ["--input-type=module", "-e", `await import("${url.href}")`, "not-a-script"]);
 });
 
 test("standalone work respects explicit review requests", () => {
@@ -62,7 +80,7 @@ test("project setup never substitutes for approval or authorizes implementation"
 test("live Linear evidence rejects label loss, duplicates, skipped corrections and stale closure", async () => {
   const { verifyLinear } = await import("./linear-live.mjs");
   const project = {
-    id: "p", description: "Test run-1", teams: [{ id: "t" }], labels: [{ id: "l" }],
+    id: "p", description: "Test run-1.", status: { name: "In Progress" }, completedAt: null, teams: [{ id: "t" }], labels: [{ id: "l" }],
     milestones: [{ id: "m", status: "next" }]
   };
   const states = ["Todo", "In Progress", "In Review", "In Review", "In Progress", "In Review", "Done"];
@@ -77,6 +95,15 @@ test("live Linear evidence rejects label loss, duplicates, skipped corrections a
   verifyLinear(trace);
   for (const mutate of [
     x => x.resumed.labels = [],
+    x => x.resumed.description = "Test run-10.",
+    x => x.initial.description = "Test prefix-run-1.",
+    x => x.final.description = "Test run-1-other.",
+    x => x.initial.status.name = "Completed",
+    x => x.resumed.status.name = "Completed",
+    x => x.resumed.completedAt = x.final.completedAt,
+    x => x.initial.milestones[0].status = "done",
+    x => x.resumed.milestones[0].status = "done",
+    x => x.resumed = x.final,
     x => x.reads[3].totalCount++,
     x => x.reads[4].issues[0].status = "Done",
     x => x.final.status.name = "In Progress",

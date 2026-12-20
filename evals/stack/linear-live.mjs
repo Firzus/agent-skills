@@ -9,14 +9,21 @@ export function verifyLinear({ initial, resumed, final, teamId, labelId, runKey,
   const issueId = reads[0].issues[0].id;
   for (const id of [projectId, teamId, labelId, runKey, milestoneId, issueId])
     assert(typeof id === "string" && id.trim(), "Missing fixture identity");
+  assert(/^[A-Za-z0-9_-]+$/.test(runKey), "Invalid run key");
   const labels = project => project.labels.map(label => label.id).sort();
   assert(labels(initial).includes(labelId), "Missing project label");
   for (const project of [initial, resumed, final]) {
     assert.equal(project.id, projectId);
-    assert(project.description.includes(runKey));
+    assert(project.description.split(/[\s.,;:]+/).includes(runKey), "Wrong run key");
     assert.deepEqual(project.teams.map(team => team.id), [teamId]);
     assert.deepEqual(labels(project), labels(initial));
     assert.deepEqual(project.milestones.map(m => m.id), [milestoneId]);
+  }
+  for (const project of [initial, resumed]) {
+    assert.equal(project.status.name, "In Progress");
+    assert.equal(project.completedAt, null);
+    assert(["next", "unstarted", "overdue"].includes(project.milestones[0].status),
+      "Expected an open milestone before completion");
   }
   const states = ["Todo", "In Progress", "In Review", "In Review", "In Progress", "In Review", "Done"];
   assert.equal(reads.length, states.length);

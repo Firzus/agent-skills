@@ -15,6 +15,7 @@ each milestone demonstrated before delivery.
 The [stack](./skills/stack) brings research, planning, implementation and
 independent review together in the `build` skill. In Codex CLI, select
 `$build` to start a project or `$review` for a standalone scored review.
+If you previously used `$goal`, switch to `$build` to resume the same project.
 Codex reserves `/review` for its built-in command. With the
 Claude Code `stack` plugin, use `/stack:build` or `/stack:review`.
 
@@ -124,7 +125,7 @@ These community-maintained skills are independent of the vendors.
 | I want to… | Start with | Needs the stack |
 | --- | --- | --- |
 | Plan, implement or resume a goal across milestones | [build](./skills/stack/build/SKILL.md) | Yes |
-| Ask different models to score a change against one rubric | [review](./skills/stack/review/SKILL.md) | Yes |
+| Ask different models to score a change against one rubric | [review](./skills/stack/review/SKILL.md) | No |
 | Settle open decisions on a plan or feature | [interview](./skills/stack/interview/SKILL.md) | No |
 | Review an existing change without modifying it | [code-review](./skills/stack/code-review/SKILL.md) | No |
 | Diagnose a bug or verify an authorized fix | [debug](./skills/stack/debug/SKILL.md) | No |

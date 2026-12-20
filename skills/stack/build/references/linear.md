@@ -114,7 +114,12 @@ splitting or replacing issues. Track merges and deployments separately.
 For started work, optionally cross-check the evidence with Node.js 18+.
 Pass one JSON object on stdin to `node <build-directory>/scripts/state.mjs`.
 Use the current integrated revision including local changes. Supply only
-verified successes. Omit missing evidence.
+verified successes. Omit missing evidence. For an existing active issue pass
+its mapped `currentState` (In Progress or In Review). Set `needsCorrection`
+to true only for a confirmed defect affecting that issue. Stale checks alone
+preserve the active state and block Done until revalidated. Without a known
+state, a complete set of checks from one prior revision suggests In Review.
+Never use this estimate to reset a live issue.
 
 ```json
 {"revision":"r2","milestone":true,"reviewRequested":false,
