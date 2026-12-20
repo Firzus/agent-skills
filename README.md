@@ -1,8 +1,8 @@
 # agent-skills
 
-Start with [goal](./skills/stack/goal/SKILL.md) to turn a development
+Start with [build](./skills/stack/build/SKILL.md) to turn a development
 request into a result you can try. You approve the product plan. The main
-thread delegates implementation, integrates the changes and shows you how
+thread implements the plan by default and shows you how
 the result meets your criteria.
 
 [![skills.sh](https://skills.sh/b/Firzus/agent-skills)](https://skills.sh/Firzus/agent-skills)
@@ -13,13 +13,13 @@ the result meets your criteria.
 ## The stack
 
 The [stack](./skills/stack) brings research, planning, implementation and
-independent review together in the `goal` skill. In Codex CLI, select
-`$goal` to start a project or `$review` for a standalone scored review.
-Codex reserves `/goal` and `/review` for built-in commands. With the
-Claude Code `stack` plugin, use `/stack:goal` or `/stack:review`.
+independent review together in the `build` skill. In Codex CLI, select
+`$build` to start a project or `$review` for a standalone scored review.
+Codex reserves `/review` for its built-in command. With the
+Claude Code `stack` plugin, use `/stack:build` or `/stack:review`.
 
 ```text
-$goal Make saved searches open in under one second on Windows.
+$build Make saved searches open in under one second on Windows.
 Keep results and sort order identical. Propose the product plan first.
 ```
 
@@ -36,9 +36,11 @@ flowchart LR
     request([Your goal]) --> research[Research and product plan]
     research --> approval{Plan approved?}
     approval -->|No| wait[Wait for your decision]
-    approval -->|Yes| build[Child threads implement and test]
+    approval -->|Yes| build[Implement and test]
     build --> verify[Main thread integrates and verifies]
-    verify --> review{Independent review}
+    verify --> ready{Milestone complete and checks passing?}
+    ready -->|No| build
+    ready -->|Yes| review{Independent review}
     review -->|Corrections| build
     review -->|Passed| show([Milestone demonstration])
     show -->|More milestones| build
@@ -48,20 +50,21 @@ flowchart LR
   [reverse-engineer](./skills/stack/reverse-engineer/SKILL.md) examines the
   relevant files without running the software. The agent records file hashes,
   cites each finding and flags what still needs testing.
-- **Implementation.** The main thread assigns all implementation, including
-  tests and corrections, to T3 Code child threads. Independent tasks can run
-  in parallel within host limits. A child reproduces the failure or starts
-  with a failing test where possible. The main thread checks the combined
-  result and leaves work pending if it cannot delegate it.
-- **Review.** The [review](./skills/stack/review/SKILL.md) skill covers
-  significant changes, batches of small changes and every integrated milestone.
+- **Implementation.** The main thread keeps dependent work together, from
+  reproduction to regression tests. It can delegate independent work when
+  the benefit outweighs coordination and verification costs. For example,
+  separate performance investigations can share a baseline. The main thread
+  verifies each result and tests the combined changes.
+- **Review.** The main thread checks each issue as it goes. It runs
+  [review](./skills/stack/review/SKILL.md) only at the end of each milestone,
+  before delivery, on the full integrated change.
   Independent judges each score the same initial result. After corrections
   within that comparison, only judges below the threshold (8/10 by default)
   score again. Each retained score identifies the version its judge examined.
   Every judge must meet the threshold, the current result must pass all
   required checks and every blocker must be resolved.
 - **Resume.** Continue across milestones in one session or start a new one
-  with the `goal` skill and the project ID or checkpoint. Local records live under
+  with the `build` skill and the project ID or checkpoint. Local records live under
   `~/.firzus/goal-loop/projects/`. There is no background scheduler.
   With your permission the agent syncs projects, milestones, documents and
   issues to Linear without posting project updates.
@@ -77,7 +80,7 @@ Run this command in your project and choose your agent and destination.
 Add `-g` to install globally.
 
 ```bash
-npx skills add Firzus/agent-skills --skill goal review research reverse-engineer interview debug
+npx skills add Firzus/agent-skills --skill build review research reverse-engineer interview debug
 ```
 
 Try the [example](#the-stack). It runs without `setup-harness`.
@@ -113,7 +116,7 @@ These community-maintained skills are independent of the vendors.
 
 | I want to… | Start with | Needs the stack |
 | --- | --- | --- |
-| Plan, implement or resume a goal across milestones | [goal](./skills/stack/goal/SKILL.md) | Yes |
+| Plan, implement or resume a goal across milestones | [build](./skills/stack/build/SKILL.md) | Yes |
 | Ask different models to score a change against one rubric | [review](./skills/stack/review/SKILL.md) | Yes |
 | Settle open decisions on a plan or feature | [interview](./skills/stack/interview/SKILL.md) | No |
 | Review an existing change without modifying it | [code-review](./skills/stack/code-review/SKILL.md) | No |
@@ -131,10 +134,10 @@ every action they can perform. Check the selected skill's prerequisites first.
 
 | Workflow | Additional requirements |
 | --- | --- |
-| `goal` | T3 Code child threads for implementation, a writable location for local records and Linear access for synchronization |
-| `review` | `goal` installed alongside `review`. A host that can run and identify all three [judges](./skills/stack/review/SKILL.md#1-fix-the-comparison) at their specified efforts in fresh contexts. Each call uses the selected model's quota. T3 Code child threads for requested corrections. Node.js 18+ for the optional local panel calculator |
+| `build` | Install sibling skills as needed (`research`, `reverse-engineer`, `interview`, `debug` and `review`). A writable location for local records, the review capabilities below for milestones, T3 Code child threads for optional implementation delegation and Linear access for synchronization |
+| `review` | `build` installed alongside `review`. A host that can run and identify all three [judges](./skills/stack/review/SKILL.md#1-fix-the-comparison) at their specified efforts in fresh contexts. Each call uses the selected model's quota. Node.js 18+ for the optional local panel calculator |
 | Engineering skills | The shared operating policy installed by [setup-harness](#personal-harness-instructions) |
-| Independent reviews and delegated research | An agent with subagent support |
+| Independent reviews, subjective comparisons and delegated research | An agent with subagent support |
 | Cloudflare operations | The `cf` CLI from the npm package `cf` (open beta) and a Cloudflare account; the skill proposes the global install and waits for approval |
 | Video reports | FFmpeg and access to the application being recorded |
 | Agent play in Unity | The Unity CLI with `com.unity.pipeline` in the project, the Input System active, Python 3, and a host that can run the skill's play model as a subagent; FFmpeg to film a session |
@@ -146,7 +149,7 @@ every action they can perform. Check the selected skill's prerequisites first.
 | Reverse engineering | Local access to the relevant files. Node.js 24.11+ for the optional CLI. Some formats need Ghidra, jadx or ilspycmd, installed only with permission |
 
 Host support for installing skills does not guarantee identical behavior or tool
-availability. Select **goal**, **review**, **improve-codebase** or
+availability. Select **build**, **review**, **improve-codebase** or
 **setup-harness** explicitly to start them.
 
 ### Personal harness instructions
@@ -197,9 +200,9 @@ tools already available to them. For standalone use, the skill can run the
 
 | Skill | Purpose |
 | --- | --- |
+| [build](./skills/stack/build/SKILL.md) | Plan a goal, implement it and demonstrate verified milestones across sessions. |
 | [code-review](./skills/stack/code-review/SKILL.md) | Independent read-only review of a change on requirements, standards, and correctness. |
 | [debug](./skills/stack/debug/SKILL.md) | Evidence-led diagnosis and verification of authorized bug fixes. |
-| [goal](./skills/stack/goal/SKILL.md) | Plan a goal, delegate implementation and demonstrate verified milestones across sessions. |
 | [interview](./skills/stack/interview/SKILL.md) | Settle the user's decisions in short question rounds, each explained and with a recommendation. |
 | [prototype](./skills/stack/prototype/SKILL.md) | Answer a design or feasibility question through an experiment. |
 | [research](./skills/stack/research/SKILL.md) | Multi-source investigation with a reusable evidence dossier. |

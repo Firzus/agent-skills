@@ -7,12 +7,12 @@ the truth of evidence. Use the same rules manually if Node is unavailable.
 
 ```json
 {
-  "comparison": "batch-1",
+  "comparison": "milestone-1",
   "panel": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
   "snapshot": "r2",
   "target": 8,
   "prior": [{
-    "comparison": "batch-1",
+    "comparison": "milestone-1",
     "panel": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
     "snapshot": "r1",
     "attempted": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
@@ -37,7 +37,7 @@ for r2. A score of 8 passes with `checksPassed: true` and `blocked: false`.
 Start with a stable `comparison` ID, the full agreed panel and no `prior`,
 `history` or `historyComparison`. Start fresh for each new milestone.
 Give each new round a unique `snapshot` bound to the frozen inputs. Keep
-both IDs across batches and resumes.
+both IDs when resuming the same round.
 List judges that cannot run at their required settings in `unavailable`.
 Keep all three in `panel`. A verified score still counts if its judge goes
 offline. Leave missing scores pending until the same judge can return.
@@ -80,6 +80,6 @@ Minima alone never prove approval. Ignore incomplete rounds for stagnation.
 
 The first complete minimum sets the baseline. Preserve the best minimum
 across escalations. Apply the [decision rules](../SKILL.md#3-decide-and-correct),
-including findings-only and budget limits, regardless of the computed action.
+regardless of the computed action. Respect the [standalone review limit](../SKILL.md#score-a-frozen-comparison).
 
 Run the offline checks with `node --test <skill-directory>/scripts/panel.test.mjs`.

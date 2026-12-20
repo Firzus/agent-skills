@@ -7,13 +7,12 @@
 - Inputs: <prerequisite outputs with revisions, agreed decisions, unresolved waits>
 - Ownership: <allowed paths, interfaces with other work and exclusions>
 - Constraints: <resources, safety, compatibility and known failure cases>
-- Code: <for coding work, insert the full Writing code rule from the goal skill>
+- Code: <for coding work, insert the full Writing code rule from the build skill>
 
 ## Acceptance
 
 - [ ] <Given fixture and command or action, expect observable outcome>
 - [ ] <Regression or negative case and how to verify it>
-- [ ] <Required independent or integration review and associated batch>
 
 ## Return
 

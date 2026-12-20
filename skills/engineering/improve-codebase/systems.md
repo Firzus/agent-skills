@@ -96,8 +96,8 @@ only when the profile shows the design imposes the cost.
 
 ## 4. Research the alternatives
 
-The main thread runs this step, because a `research` run delegates its own
-researchers and a sub-agent cannot. While the baseline runs, list the candidate
+The main thread owns research and any independent verification.
+While the baseline runs, list the candidate
 designs from the agent's own knowledge; search further only once step 3 shows
 that the design itself imposes the cost, since a local defect needs no new
 system. Start from the project's design documents and any existing dossier on
@@ -125,8 +125,8 @@ the best known choice.
 
 Each chosen candidate becomes a prototype, built by its own sub-agent in its
 own scratch worktree, on top of the optimized current system. When the
-`prototype` skill is available, the sub-agent follows its steps 1 and 2 in
-[`../../stack/prototype/SKILL.md`](../../stack/prototype/SKILL.md) with three
+`prototype` skill is available, the sub-agent follows only the
+[experiment instructions](../../stack/prototype/SKILL.md#experiment) with three
 overrides: it works in its scratch worktree instead of a `prototype/<subject>`
 branch, it applies the benchmark patch from the session folder unchanged, and
 it takes no measurement. Each prototype:

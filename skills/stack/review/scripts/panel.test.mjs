@@ -38,17 +38,17 @@ const round = {
 };
 
 const first = {
-  comparison: "batch", panel, attempted: panel, snapshot: "r1", checksPassed: true, blocked: false,
+  comparison: "milestone-1", panel, attempted: panel, snapshot: "r1", checksPassed: true, blocked: false,
   reports: panel.map((model, i) => ({ model, snapshot: "r1", score: [7, 9, 9.5][i] })),
 };
-const retry = { comparison: "batch", panel, prior: [first], snapshot: "r2" };
+const retry = { comparison: "milestone-1", panel, prior: [first], snapshot: "r2" };
 const fixed = {
   ...retry, attempted: [gemini], reports: [{ model: gemini, snapshot: "r2", score: 8 }],
   checksPassed: true, blocked: false,
 };
 
 test("7, 9 and 9.5 require only the first judge to reach 8 on the correction", () => {
-  assert.deepEqual(assess({ comparison: "batch", panel, snapshot: "r1" }).launch, panel);
+  assert.deepEqual(assess({ comparison: "milestone-1", panel, snapshot: "r1" }).launch, panel);
   assert.deepEqual(assess(retry).launch, [gemini]);
   const result = assess(JSON.parse(JSON.stringify(fixed)));
   assert.deepEqual(result.retained, first.reports.slice(1));
@@ -105,7 +105,7 @@ test("resume only matching minima and count each prior round once", () => {
   assert.equal(isolated.decision, "correct");
   assert.deepEqual(isolated.retained, resumed.retained);
   assert.throws(() => assess({ ...input, historyComparison: " " }));
-  assert.throws(() => assess({ ...round, historyComparison: "batch", history: [7] }));
+  assert.throws(() => assess({ ...round, historyComparison: "milestone-1", history: [7] }));
 });
 
 test("retain approvals at a custom target and recheck blockers without calling judges", () => {
@@ -151,7 +151,7 @@ test("keep an interrupted attempt reserved until its outcome is known", () => {
 
 test("accumulate approvals across multiple corrections and partial returns", () => {
   const initial = { ...first, target: 9.5 };
-  const second = { panel, comparison: "batch", snapshot: "r2", target: 9.5 };
+  const second = { panel, comparison: "milestone-1", snapshot: "r2", target: 9.5 };
   const input = { ...second, prior: [initial], unavailable: [opus] };
   assert.deepEqual(assess(input).launch, [gemini, gpt]);
   const a = { model: gemini, snapshot: "r2", score: 10 };
@@ -219,7 +219,7 @@ test("reject misspelled fields before dispatching or scoring", () => {
   assert.throws(() => assess({ ...round, reports }), /scores/);
 });
 
-test("never pass on scores alone, missing checks, or an incomplete batch", () => {
+test("never pass on scores alone, missing checks, or an incomplete round", () => {
   const high = { ...round, target: 7 };
   for (const change of [{ checksPassed: false }, { blocked: true },
     { checksPassed: undefined }, { blocked: undefined }, { reports: [round.reports[0]] }]) {

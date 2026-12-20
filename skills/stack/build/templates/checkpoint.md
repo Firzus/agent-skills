@@ -5,19 +5,19 @@
   pending, active scope, exclusions, decisions, references, authorities to
   recheck and budget remaining>
 - Research: <dossier, last verified sources and assumptions to revisit>
-- Workspace: <original base, milestone baseline references and local patches,
-  branch, revision, local file fingerprints, pre-existing edits, integration
-  order and delivery evidence>
+- Per milestone: <checkout, branch, original base, baseline and local patches,
+  untracked inputs, revision, isolated changes, frozen snapshots, integration
+  order, demonstration and delivery evidence>
 
 ## Work and ownership
 
 | Milestone / issue | Criteria | State and owner | Artifact, checks and revision | Needs / next action |
 | --- | --- | --- | --- | --- |
-| <IDs> | <G1> | <mission, T3 task/thread/run IDs, checkout, descendants and owned paths or released> | <proof or gap> | <dependency revision, human checkpoint or next reproducible step> |
+| <IDs> | <G1> | <main thread or mission, checkout, owned paths or released, T3 task/thread/run IDs and descendants if applicable> | <proof or gap> | <dependency revision, human checkpoint or next reproducible step> |
 
 ## Review and attempts
 
-- Comparison: <stable ID, batch or milestone, original base, frozen snapshot,
+- Comparison: <stable ID, milestone or standalone change, original base, frozen snapshot,
   rubric, target, measurement and unchanged requirements>
 - Judges: <fixed panel, requested and observed efforts, attempted IDs,
   unavailable IDs and failed attempts retained for this round, dispatched runs,

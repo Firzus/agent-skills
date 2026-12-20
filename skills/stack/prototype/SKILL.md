@@ -3,49 +3,32 @@ name: prototype
 description: Use when a design or feasibility decision needs observed behavior, such as comparing interface variants, exercising domain rules, or measuring a technical limit. Not for building the settled feature or for a question that sources can answer.
 ---
 
-# Prototype a decision
+# Test one decision
 
-Build the smallest experiment that answers one question in a representative
-environment. A prototype produces evidence for a decision, not a production
-feature, and its approval says nothing about production reliability.
+## Experiment
 
-## 1. Bound the question
+Define one question and stopping evidence. Use a dedicated branch
+`prototype/<subject>` with the Linear ID first in the subject when available.
+Use copied data or fixtures. Simulate every external
+service and label each simulation. Use real product components and target
+devices where rendering, interaction or performance depends on them.
+Compare distinct interfaces with identical representative
+content and empty, error and narrow states. For rules test normal, adversarial
+and rejected transitions with a reset. For performance set the threshold before
+measuring. Vary only one factor and report the spread across repeated runs
+against baseline.
 
-State the question, the decision it informs, the scenarios to observe, and the
-evidence that will end the experiment. Separate what can be measured, which you
-settle yourself, from what needs the user's judgment, such as which variant feels
-clearer. If source evidence alone would answer it, research instead; if the
-behavior is already settled, show the evidence and stop.
+## Decision
 
-## 2. Build it where it counts
+Demonstrate outcomes, including failures. For subjective decisions, keep the
+prototype running and ask the user to choose. Await their explicit choice.
 
-Reuse the real product, components, and data shape as far as the question needs:
-isolated logic cannot show real rendering, device interaction, or performance.
-Work on a dedicated branch, `prototype/<subject>`, the subject starting with
-the Linear issue identifier when there is one. Run it on a copy of the data
-or on fixtures, with external services simulated, and label every simulated
-dependency.
+Record every outcome, including negative results, even without a PR. Include
+the question, run/reset steps, observations, limits, decision and whether the
+branch stayed local. Preserve the exact commit plus an isolated patch and
+copies of untracked inputs needed to reproduce any uncommitted work.
+Include the record or a link to it in each implementation PR that relies on it.
 
-| Question about | Build and observe |
-| --- | --- |
-| Appearance, organization, interaction | Variants that differ in structure or primary interaction, in the real surroundings with representative content, compared under the same data; include empty, error, and narrow-screen states |
-| Rules, data, state transitions | A small harness with a reset, a normal scenario, a scenario that could break the model (ordering, repetition, boundary), and a rejected operation |
-| Integration, capacity, performance | A measurable claim with a threshold set before measuring, a baseline, one changed variable, and repeated runs with their spread |
-
-## 3. Show and record
-
-Show the experiment running, with how to start and reset it, present the
-observations and trade-offs, and ask only for the judgments the experiment
-defines. A negative result is a valid answer.
-
-Commit the reviewed version only with authorization. Pushing the branch needs
-separate authorization. Never open a pull request for the prototype.
-Report the question, exact commit or uncommitted changes, whether the branch
-stayed local, how to run it, observations, the user's judgment and what remains
-untested. Include the record or a link to the issue holding it in any later
-implementation pull request that relies on the result.
-Keep the prototype branch after the decision; the implementation reuses parts of
-it deliberately, never by merging it whole.
-
-**Done:** the question is answered by observed evidence and the judgments it needed
-are given. **Waiting:** the user's judgment is open; keep the experiment running.
+Keep the branch. Never merge it whole or open a prototype PR.
+Require separate commit and push authorization. Approval covers only the
+experiment.
