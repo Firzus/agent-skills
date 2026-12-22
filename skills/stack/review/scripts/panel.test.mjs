@@ -6,7 +6,7 @@ import { assess, parseReviewers } from "./panel.mjs";
 const expectedReviewers = [
   { provider: "Antigravity", model: "gemini-4-neon", effort: "xhigh" },
   { provider: "Codex", model: "gpt-6.3-astra", effort: "xhigh" },
-  { provider: "Claude Agent", model: "claude-opus-5-5", effort: "xhigh" },
+  { provider: "Claude Agent", model: "claude-opus-5-6", effort: "xhigh" },
 ];
 const panel = expectedReviewers.map(judge => judge.model);
 const [gemini, gpt, opus] = panel;
