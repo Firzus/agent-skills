@@ -9,10 +9,16 @@ Pause edits. Freeze base, head and relevant local and untracked changes. Clarify
 ambiguity. Never edit, change Git state, publish, start or contact the
 application, or run commands with lasting effects.
 
+Before every subagent launch, retry or resume, verify standard service.
+Never use Fast, Priority or accelerated model variants. Override inherited
+settings and provider defaults explicitly where supported (T3 Code
+`target.options`: `serviceTier: "default"`, `fastMode: false` where offered).
+If standard service cannot be confirmed, treat that agent as unavailable.
+
 Apply the [brief](references/reviewer-brief.md) to each axis in both modes.
 Use separate fresh reviewers for Requirements, Standards and Correctness
-without author rationale or peer findings. Without authorized agents, review
-the same axes sequentially and disclose lost independence.
+without author rationale or peer findings. If agents are unavailable or
+unauthorized, review those axes sequentially and disclose lost independence.
 
 Keep Requirements together. For oversized changes only, split the other axes
 by area with one owner per boundary. Mark Requirements unavailable if intent

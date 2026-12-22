@@ -28,6 +28,12 @@ an existing dossier on the same topic instead of starting another. It holds:
 
 ## 3. Verify and return
 
+Before every subagent launch, retry or resume, verify standard service.
+Never use Fast, Priority or accelerated model variants. Override inherited
+settings and provider defaults explicitly where supported (T3 Code
+`target.options`: `serviceTier: "default"`, `fastMode: false` where offered).
+If standard service cannot be confirmed, treat that agent as unavailable.
+
 Within budget, pursue leads that could change the answer until each question
 is resolved or the remaining gap is documented with evidence. Use [briefs and
 verdicts](references/briefs.md) for authorized independent leads and source

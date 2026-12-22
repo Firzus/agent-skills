@@ -15,12 +15,11 @@ Required independent judgments stay pending if unavailable.
 
 ## Service tier
 
-Use the standard service tier for every launch, including judges and retries,
-unless the user explicitly requests Fast, Priority or equivalent acceleration
-for that work. Speed preferences, model or effort choices and
-host or skill defaults do not authorize acceleration. If the host forces
-unrequested acceleration, report the constraint and pause only affected work.
-Recheck the authorized scope on resume.
+Before every subagent launch, retry or resume, verify standard service.
+Never use Fast, Priority or accelerated model variants. Override inherited
+settings and provider defaults explicitly where supported (T3 Code
+`target.options`: `serviceTier: "default"`, `fastMode: false` where offered).
+If standard service cannot be confirmed, treat that agent as unavailable.
 
 ## Dispatch T3 Code children
 

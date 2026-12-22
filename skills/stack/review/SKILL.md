@@ -7,9 +7,8 @@ disable-model-invocation: true
 # Score a frozen comparison
 
 Run in the main thread on request or at [milestone end](../build/SKILL.md#milestone-review).
-Reply in the conversation language. Use standard service for all launches and
-retries unless the user explicitly authorizes acceleration. Pause affected work
-if unavailable. Report missing dependencies and keep affected work pending. No staging, branch changes, commits,
+Reply in the conversation language. Report missing dependencies and keep
+affected work pending. No staging, branch changes, commits,
 publication or permission changes. Standalone reviews stop after one pass unless
 fixes requested. They need no project, tracker or build installation.
 
@@ -40,13 +39,19 @@ Resolve judges and efforts against the host catalog.
 | --- | --- | --- |
 | Antigravity | `gemini-4-neon` | `xhigh` |
 | Codex | `gpt-6.3-astra` | `xhigh` |
-| Claude Agent | `claude-opus-5-5` | `xhigh` |
+| Claude Agent | `claude-opus-5-6` | `xhigh` |
 
 ## 2. Blind rounds
 
 Follow [panel reservations and recovery](references/panel.md). Freeze writes
 until readers stop. Unique snapshot per round, reused on interrupted resume.
 Discard incomplete rounds on input change and revalidate prior approvals.
+
+Before every subagent launch, retry or resume, verify standard service.
+Never use Fast, Priority or accelerated model variants. Override inherited
+settings and provider defaults explicitly where supported (T3 Code
+`target.options`: `serviceTier: "default"`, `fastMode: false` where offered).
+If standard service cannot be confirmed, treat that agent as unavailable.
 
 Send identical [brief](references/brief.md) and snapshot to eligible judges in
 fresh isolated contexts directly in parallel within limits. Withhold history,

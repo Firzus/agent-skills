@@ -8,16 +8,16 @@ the truth of evidence. Use the same rules manually if Node is unavailable.
 ```json
 {
   "comparison": "milestone-1",
-  "panel": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
+  "panel": ["claude-opus-5-6", "gemini-4-neon", "gpt-6.3-astra"],
   "snapshot": "r2",
   "target": 8,
   "prior": [{
     "comparison": "milestone-1",
-    "panel": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
+    "panel": ["claude-opus-5-6", "gemini-4-neon", "gpt-6.3-astra"],
     "snapshot": "r1",
-    "attempted": ["claude-opus-5-5", "gemini-4-neon", "gpt-6.3-astra"],
+    "attempted": ["claude-opus-5-6", "gemini-4-neon", "gpt-6.3-astra"],
     "reports": [
-      {"model": "claude-opus-5-5", "snapshot": "r1", "score": 7},
+      {"model": "claude-opus-5-6", "snapshot": "r1", "score": 7},
       {"model": "gemini-4-neon", "snapshot": "r1", "score": 9},
       {"model": "gpt-6.3-astra", "snapshot": "r1", "score": 9.5}
     ],
@@ -28,7 +28,7 @@ the truth of evidence. Use the same rules manually if Node is unavailable.
 ```
 
 Use the exact IDs in the [judge table](../SKILL.md#1-fix-the-comparison).
-Here `launch` contains only `claude-opus-5-5`. The two reports in `retained` still refer
+Here `launch` contains only `claude-opus-5-6`. The two reports in `retained` still refer
 to r1. Add that ID to `attempted`, then supply its verified report in `reports`
 for r2. A score of 8 passes with `checksPassed: true` and `blocked: false`.
 
@@ -55,7 +55,7 @@ Keep other attempts and verified scores intact.
 ## Record a decision
 
 Match each verified report to a run in this round and its model in `attempted`. Supply
-`{"model":"claude-opus-5-5","snapshot":"r2","score":8}` in `reports`. At the top level
+`{"model":"claude-opus-5-6","snapshot":"r2","score":8}` in `reports`. At the top level
 set `checksPassed` and `blocked` to booleans for required checks and unresolved
 confirmed blockers in scope. Omit unknown values. Keep other fields such as
 run IDs in the checkpoint. The calculator rejects unrecognized keys.
