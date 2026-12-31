@@ -11,7 +11,7 @@ class CleanupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             main = Path(tmp) / "main"
             work = Path(tmp) / "linked checkout"
-            script = main / "script" / "archive.ps1"
+            script = main / "scripts" / "archive.ps1"
             script.parent.mkdir(parents=True)
             shutil.copyfile(Path(__file__).with_name(script.name), script)
 
