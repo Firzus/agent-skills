@@ -1,6 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding(DefaultParameterSetName='Preview')]
 param(
+    [Parameter(Mandatory, ParameterSetName='Orca')][switch]$Orca,
     [Parameter(ParameterSetName='Preview')][switch]$DryRun,
     [Parameter(Mandatory, ParameterSetName='Backup')][switch]$Backup,
     [Parameter(ParameterSetName='Backup')][switch]$IncludePostgres,
@@ -15,6 +16,22 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $project = 'agent-skills'
 if (!(Test-Path -LiteralPath "$root/.git")) { throw 'Expected a checkout root.' }
+
+if ($Orca) {
+    # Orca may start from a remote branch that predates the versioned hooks.
+    $checkout = $PWD.Path
+    $common = git -C $root rev-parse --path-format=absolute --git-common-dir
+    $actual = git -C $checkout rev-parse --path-format=absolute --git-common-dir
+    if (!$common -or $LASTEXITCODE -or $actual -ne $common -or
+        !(Test-Path -LiteralPath "$checkout/.git" -PathType Leaf)) {
+        throw 'Expected a linked worktree of this repository.'
+    }
+    $params = @{ Backup = $true; Checkout = $checkout }
+    $snapshot = & $PSCommandPath @params | ConvertFrom-Json
+    if (!$snapshot.backupVerified) { throw 'Backup verification failed.' }
+    $snapshot | ConvertTo-Json -Compress
+    return
+}
 
 $exclude = '(^|/)node_modules/$|^cli/tauri-agent-kit/src-tauri/target/$'
 if (!$DryRun) {
