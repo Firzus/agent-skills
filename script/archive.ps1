@@ -1,15 +1,38 @@
 #requires -Version 7.4
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Preview')]
 param(
-    [switch]$DryRun,
-    [string]$ArchiveRoot = 'D:\Archives\Orca'
+    [Parameter(ParameterSetName='Preview')][switch]$DryRun,
+    [Parameter(Mandatory, ParameterSetName='Backup')][switch]$Backup,
+    [Parameter(ParameterSetName='Backup')][switch]$IncludePostgres,
+    [Parameter(ParameterSetName='Backup')][string]$Checkout,
+    [Parameter(Mandatory, ParameterSetName='Verify')][string]$Verify,
+    [Parameter(Mandatory, ParameterSetName='Restore')][string]$Restore,
+    [Parameter(Mandatory, ParameterSetName='Restore')][string]$Destination,
+    [Parameter(ParameterSetName='Preview')]
+    [Parameter(ParameterSetName='Backup')][string]$ArchiveRoot = 'D:\Archives\Orca'
 )
 $ErrorActionPreference = 'Stop'
-if (!$DryRun) { throw 'Only -DryRun is supported. No backup will be created.' }
-
 $root = Split-Path -Parent $PSScriptRoot
 $project = 'agent-skills'
 if (!(Test-Path -LiteralPath "$root/.git")) { throw 'Expected a checkout root.' }
+
+$exclude = '(^|/)node_modules/$|^cli/tauri-agent-kit/src-tauri/target/$'
+if (!$DryRun) {
+    $options = switch ($PSCmdlet.ParameterSetName) {
+        'Backup' {
+            if (!$Backup) { throw 'Specify -Backup.' }
+            'backup'; $project; $ArchiveRoot; '--exclude'; $exclude
+            if ($Checkout) { '--checkout'; $Checkout }
+            if ($IncludePostgres) { '--postgres' }
+        }
+        'Verify' { 'verify'; $project; $Verify }
+        'Restore' { 'restore'; $project; $Restore; '--destination'; $Destination }
+        default { throw 'Choose -DryRun, -Backup, -Verify or -Restore.' }
+    }
+    python -E -P "$PSScriptRoot/worktree_archive.py" @options
+    if ($LASTEXITCODE) { throw "Archive operation failed ($LASTEXITCODE)." }
+    return
+}
 
 function Read-Git([string[]]$Arguments) {
     # Preserve NUL separators and literal filenames, including spaces and Unicode.
@@ -43,7 +66,7 @@ $status = Read-Git @('status', '--porcelain=v1', '-z', '--no-renames',
 $items = foreach ($entry in $status.Split([char]0, [StringSplitOptions]::RemoveEmptyEntries)) {
     $code = $entry.Substring(0, 2)
     $path = $entry.Substring(3)
-    $plan = if ($code -eq '!!' -and $path -match '(^|/)node_modules/$|^cli/tauri-agent-kit/src-tauri/target/$') {
+    $plan = if ($code -eq '!!' -and $path -match $exclude) {
         'Exclude generated directory'
     } elseif ($path -match '(^|/)(\.env[^/]*|\.npmrc|\.adsense-token\.json|[^/]+\.(key|pem|pfx|p12|jks))$') {
         'Require encrypted backup'
