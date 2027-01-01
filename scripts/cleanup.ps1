@@ -11,8 +11,9 @@ function Get-WorkspaceServers {
     }
 }
 
-function Stop-WorkspaceServers {
+function Stop-WorkspaceServers([string[]]$Allowed) {
     foreach ($item in @(Get-WorkspaceServers)) {
+        if ($PSBoundParameters.ContainsKey('Allowed') -and "$($item.ProcessId):$($item.CreationDate.Ticks)" -notin $Allowed) { continue }
         $live = Get-Process -Id $item.ProcessId -ErrorAction SilentlyContinue
         if (!$live -or $live.HasExited -or !$live.StartTime -or
             [Math]::Abs(($live.StartTime - $item.CreationDate).TotalMilliseconds) -gt 1) { continue }
