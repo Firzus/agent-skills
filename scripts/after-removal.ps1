@@ -28,6 +28,6 @@ try {
     try {
         if (!(Test-RemovalComplete)) { return }
         . "$PSScriptRoot/cleanup.ps1"
-        Stop-WorkspaceServers -Allowed $state.servers
+        Stop-WorkspaceServers -Allowed $state.servers -OriginalPath $state.physical
     } finally { $mutex.ReleaseMutex() }
 } finally { $mutex.Dispose() }
