@@ -2,26 +2,56 @@
 [CmdletBinding(DefaultParameterSetName='Preview')]
 param(
     [Parameter(Mandatory, ParameterSetName='Orca')][switch]$Orca,
+    [Parameter(Mandatory, ParameterSetName='T3')][switch]$T3,
     [Parameter(ParameterSetName='Preview')][switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
+# T3 closes the settle terminal only on success. Direct invocations and Orca
+# still report failures to their callers.
+trap {
+    if ($T3 -and $env:T3CODE_PROJECT_ROOT) {
+        $message = "Settle incomplete: $($_.Exception.Message)"
+        Write-Warning $message
+        try {
+            $logs = Join-Path ([Environment]::GetFolderPath('LocalApplicationData', 'DoNotVerify')) 'T3/logs'
+            [IO.Directory]::CreateDirectory($logs) | Out-Null
+            Add-Content -LiteralPath "$logs/settle.log" -Value "$(Get-Date -Format o) $PWD $message"
+        } catch { Write-Warning 'Cannot write the settle log.' }
+        exit 0
+    }
+    throw $_
+}
 $root = Split-Path -Parent $PSScriptRoot
 $checkout = $PWD.Path
 $common = git -C $root rev-parse --path-format=absolute --git-common-dir
 $actual = git -C $checkout rev-parse --path-format=absolute --git-common-dir
-if (!$common -or $LASTEXITCODE -or $actual -ne $common -or
+if (!$common -or $LASTEXITCODE -or $actual -cne $common -or
     !(Test-Path -LiteralPath "$checkout/.git" -PathType Leaf)) {
     throw 'Expected a linked worktree of this repository.'
 }
 
-function Assert-DisposableCheckout([switch]$PassChanges) {
+function Assert-RegisteredCheckout {
     $registered = git -C $checkout -c core.quotePath=false worktree list --porcelain
     $location = 'worktree ' + $checkout.Replace('\','/')
     $record = ($registered -join [char]10) -split '\n\n' |
-        Where-Object { ($_ -split '\n')[0] -eq $location }
-    if ($LASTEXITCODE -or !$record -or $record -match '(?m)^(locked|prunable|detached)\b') {
-        throw 'Expected a registered, unlocked worktree on a branch.'
+        Where-Object { ($_ -split '\n')[0] -ceq $location }
+    if ($LASTEXITCODE -or !$record -or $record -match '(?m)^(locked|prunable)\b' -or
+        (!$T3 -and $record -match '(?m)^detached\b')) {
+        throw 'Expected a registered, unlocked worktree.'
     }
+}
+
+# T3 starts cleanup after settlement and owns the worktree and branch.
+if ($T3) {
+    Assert-RegisteredCheckout
+    Write-Host "Releasing $checkout"
+    . "$PSScriptRoot/cleanup.ps1"
+    Stop-WorkspaceServers
+    return
+}
+
+function Assert-DisposableCheckout([switch]$PassChanges) {
+    Assert-RegisteredCheckout
     $changes = git --no-optional-locks -C $checkout status --porcelain --untracked-files=normal --ignore-submodules=none
     if ($LASTEXITCODE) { throw 'Cannot inspect local changes.' }
     if (!$Orca -and $changes) { throw 'Save or discard local changes before removing this workspace.' }
@@ -45,7 +75,9 @@ if (!$Orca) {
 # Orca checks for edits after the hook. A cancelled discard must keep all resources.
 if ($dirty) {
     $servers = @(Get-WorkspaceServers | ForEach-Object { "$($_.ProcessId):$($_.CreationDate.Ticks)" })
-    $state = @{ checkout=$checkout; servers=$servers }
+    $physical = git -C $checkout rev-parse --show-toplevel
+    if ($LASTEXITCODE -or !$physical) { throw 'Cannot identify the workspace.' }
+    $state = @{ checkout=$checkout; servers=$servers; physical=$physical }
     if (!$servers.Count) { return }
     $ticket = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($state | ConvertTo-Json -Compress)))
     $options = @{ WorkingDirectory=$root }

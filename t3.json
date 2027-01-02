@@ -1,0 +1,42 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Setup worktree",
+      "icon": "configure",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/setup.ps1) -T3'",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Tests (reverse-engineer)",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/setup.ps1) -T3 -Application reverse-engineer -Action test'",
+      "icon": "test",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Validation (reverse-engineer)",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/setup.ps1) -T3 -Application reverse-engineer -Action check'",
+      "icon": "lint",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Tests (tauri-agent-kit)",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/setup.ps1) -T3 -Application tauri-agent-kit -Action test'",
+      "icon": "test",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Validation (tauri-agent-kit)",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/setup.ps1) -T3 -Application tauri-agent-kit -Action check'",
+      "icon": "lint",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Settle worktree",
+      "icon": "configure",
+      "command": "pwsh -NoProfile -Command '& (Join-Path $env:T3CODE_PROJECT_ROOT scripts/archive.ps1) -T3'",
+      "runOnSettle": true
+    }
+  ]
+}
